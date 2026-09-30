@@ -3,6 +3,7 @@ import { StatCard, ScanLoadingPanel } from "@/components/app/ScanWidgets";
 import { AreaSpark, Donut } from "@/components/app/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
@@ -49,18 +50,28 @@ function timeAgo(ts: number, now: number) {
 
 /** Threat Monitor — live network telemetry feed (reuses the v1 SOC backend). */
 export default function ThreatMonitor() {
-  const events = useQuery(api.threats.recent, { limit: 60 });
-  const summary = useQuery(api.threats.summary, { windowMs: 60 * 60_000 });
+  // The sensor simulation only starts when the user explicitly starts it.
+  const [monitoring, setMonitoring] = useState(false);
+
+  const events = useQuery(
+    api.threats.recent,
+    monitoring ? { limit: 60 } : "skip",
+  );
+  const summary = useQuery(
+    api.threats.summary,
+    monitoring ? { windowMs: 60 * 60_000 } : "skip",
+  );
   const tick = useAction(api.threats.tick);
 
   // Drive the demo ingestion loop; Convex subscriptions push updates back.
   useEffect(() => {
+    if (!monitoring) return;
     const timer = window.setInterval(() => {
       void tick({}).catch(() => {});
     }, 2500);
     void tick({}).catch(() => {});
     return () => window.clearInterval(timer);
-  }, [tick]);
+  }, [tick, monitoring]);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -70,7 +81,7 @@ export default function ThreatMonitor() {
 
   const [query, setQuery] = useState("");
 
-  const loading = events === undefined || summary === undefined;
+  const loading = monitoring && (events === undefined || summary === undefined);
 
   const filtered = useMemo(() => {
     const list = events ?? [];
@@ -123,7 +134,35 @@ export default function ThreatMonitor() {
         </Badge>
       </PageHeading>
 
-      {loading ? (
+      {!monitoring ? (
+        /* start screen — ask before streaming */
+        <Card className="rounded-2xl border-border shadow-soft">
+          <CardContent className="flex flex-col items-center gap-5 py-20 text-center">
+            <div className="relative flex size-16 items-center justify-center">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary/15" />
+              <span className="relative flex size-14 items-center justify-center rounded-2xl bg-primary/10">
+                <Radar className="size-7 text-primary" />
+              </span>
+            </div>
+            <div>
+              <p className="text-base font-semibold">Threat monitor is idle</p>
+              <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-muted-foreground">
+                Start monitoring to begin streaming simulated network events from the sensor
+                fleet — scored live by the classification model. Nothing runs until you start.
+              </p>
+            </div>
+            <Button
+              className="h-11 rounded-xl px-6 text-sm shadow-soft glow-primary cursor-pointer"
+              onClick={() => setMonitoring(true)}
+            >
+              <Radar className="size-4" /> Start monitoring
+            </Button>
+            <p className="text-[11px] text-muted-foreground">
+              Demo telemetry only — generated locally, no external feeds are contacted.
+            </p>
+          </CardContent>
+        </Card>
+      ) : loading ? (
         <ScanLoadingPanel message="Connecting to sensor feed…" />
       ) : (
         <>
