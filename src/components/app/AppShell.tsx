@@ -1,22 +1,42 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { RiskBadge } from "@/components/app/RiskBadge";
 import { useAuth } from "@/hooks/use-auth";
+import { api } from "@/convex/_generated/api";
+import { useQuery } from "convex/react";
 import { cn } from "@/lib/utils";
 import {
   Bell,
   History,
   LayoutDashboard,
+  Link2,
   LogOut,
   Menu,
   MessageSquareWarning,
+  MessageSquareText,
   ScanSearch,
-  ShieldCheck,
   ShieldAlert,
+  ShieldCheck,
+  User,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { toast } from "sonner";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -26,12 +46,39 @@ const NAV_ITEMS = [
   { to: "/history", label: "Scan History", icon: History },
 ] as const;
 
+function truncate(s: string, n = 52) {
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+function timeAgo(ts: number, now: number) {
+  const s = Math.max(0, Math.floor((now - ts) / 1000));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
 /** Shared authenticated shell: dark sidebar, top navbar, responsive drawer. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  // Notifications: high/medium scans from the live workspace feed (reactive).
+  const myScans = useQuery(api.scans.listMine, { limit: 200 });
+  const risky = useMemo(() => {
+    const list = myScans ?? [];
+    const base = list.filter((s) => s.level === "HIGH" || s.level === "MEDIUM");
+    return base.length >= 8 ? base.slice(0, 8) : base;
+  }, [myScans]);
+  const highCount = useMemo(
+    () => (myScans ?? []).filter((s) => s.level === "HIGH").length,
+    [myScans],
+  );
+
+  const now = Date.now();
 
   async function handleSignOut() {
     await signOut();
@@ -143,25 +190,204 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="size-5" />
             </button>
 
-            <Link to="/dashboard" className="text-sm font-semibold tracking-tight lg:hidden">
+            <Link
+              to="/dashboard"
+              className="text-sm font-semibold tracking-tight lg:hidden"
+            >
               CyberShield AI
             </Link>
 
             <div className="ml-auto flex items-center gap-2">
-              <Link
-                to="/scan/url"
-                className="hidden rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 sm:block"
+              {/* + New scan */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button className="hidden h-9 rounded-xl border border-primary/30 bg-primary/10 px-3 text-xs font-semibold text-primary shadow-none hover:bg-primary/15 sm:inline-flex cursor-pointer">
+                    <Link2 className="size-3.5" /> + New scan
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl border-border">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">
+                    Start a new scan
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => navigate("/scan/url")}
+                  >
+                    <Link2 className="size-4 text-primary" /> Scan a URL
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => navigate("/scan/message")}
+                  >
+                    <MessageSquareText className="size-4 text-warn" /> Scan a message
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => navigate("/assistant")}
+                  >
+                    <ShieldAlert className="size-4 text-ok" /> Ask the AI Assistant
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* mobile new-scan shortcut */}
+              <Button
+                asChild
+                size="icon"
+                className="size-9 rounded-xl bg-primary/10 text-primary shadow-none hover:bg-primary/15 sm:hidden cursor-pointer"
               >
-                + New scan
-              </Link>
-              <Button variant="ghost" size="icon" className="relative size-9 rounded-xl cursor-pointer">
-                <Bell className="size-4 text-muted-foreground" />
+                <Link to="/scan/url" aria-label="New scan">
+                  <Link2 className="size-4" />
+                </Link>
               </Button>
-              <Avatar className="size-9 border shadow-soft">
-                <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
+
+              {/* Notifications */}
+              <Popover open={notifOpen} onOpenChange={setNotifOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative size-9 rounded-xl cursor-pointer"
+                    aria-label={`Notifications${risky.length > 0 ? ` (${risky.length})` : ""}`}
+                  >
+                    <Bell className="size-4 text-muted-foreground" />
+                    {risky.length > 0 && (
+                      <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-crit text-[9px] font-bold text-white">
+                        {risky.length > 9 ? "9+" : risky.length}
+                      </span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-80 rounded-xl border-border p-0">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                    <p className="text-sm font-semibold">Notifications</p>
+                    {risky.length > 0 && (
+                      <span className="rounded-full bg-crit/10 px-2 py-0.5 text-[10px] font-semibold text-crit">
+                        {risky.length} risky
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto p-2">
+                    {risky.length === 0 ? (
+                      <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                        <ShieldCheck className="size-7 text-ok" />
+                        <p className="text-sm font-medium">All clear</p>
+                        <p className="text-xs text-muted-foreground">
+                          No high or medium risk findings yet.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {risky.map((s) => (
+                          <button
+                            key={s._id}
+                            type="button"
+                            onClick={() => {
+                              setNotifOpen(false);
+                              navigate("/history");
+                            }}
+                            className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-accent/50 cursor-pointer"
+                          >
+                            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-scan">
+                              {s.type === "url" ? (
+                                <Link2 className="size-4 text-primary" />
+                              ) : (
+                                <MessageSquareWarning className="size-4 text-warn" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-medium">{truncate(s.input)}</p>
+                              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                {s.level === "HIGH" ? "High risk" : "Medium risk"} ·{" "}
+                                {timeAgo(s.ts, now)}
+                              </p>
+                            </div>
+                            <RiskBadge level={s.level} size="sm" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="border-t border-border p-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-center rounded-lg text-xs"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate("/history");
+                      }}
+                    >
+                      View full history
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              {/* Profile menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
+                    aria-label="Open profile menu"
+                  >
+                    <Avatar className="size-9 border shadow-soft">
+                      <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64 rounded-xl border-border">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="size-10 border">
+                        <AvatarFallback className="bg-primary text-sm font-semibold text-primary-foreground">
+                          {initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">
+                          {user?.name ?? (user?.isAnonymous ? "Guest operator" : "Operator")}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {user?.email ?? (user?.isAnonymous ? "Anonymous session" : "—")}
+                        </p>
+                      </div>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => navigate("/history")}
+                  >
+                    <User className="size-4" /> My scan history
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => {
+                      const identity = user?.email ?? (user?.isAnonymous ? "guest session" : "operator");
+                      toast.success(`Signed in as ${identity}`, {
+                        description: user?.isAnonymous
+                          ? "Guest mode — scans are saved to this browser session only."
+                          : "All scans are saved to your account.",
+                      });
+                    }}
+                  >
+                    <ShieldCheck className="size-4" /> Account status
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="rounded-lg cursor-pointer"
+                    onClick={() => void handleSignOut()}
+                  >
+                    <LogOut className="size-4" /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </header>
@@ -193,4 +419,4 @@ export function PageHeading({
   );
 }
 
-export { Input };
+export { Separator };
