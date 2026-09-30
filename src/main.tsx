@@ -17,6 +17,8 @@ const UrlScanner = lazy(() => import("./pages/UrlScanner.tsx"));
 const MessageScanner = lazy(() => import("./pages/MessageScanner.tsx"));
 const Assistant = lazy(() => import("./pages/Assistant.tsx"));
 const History = lazy(() => import("./pages/History.tsx"));
+const SecurityCenter = lazy(() => import("./pages/SecurityCenter.tsx"));
+const ThreatMonitor = lazy(() => import("./pages/ThreatMonitor.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 
 // Simple loading fallback for route transitions
@@ -165,6 +167,22 @@ createRoot(document.getElementById("root")!).render(
                 element={
                   <RequireAuth>
                     <History />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/security"
+                element={
+                  <RequireAuth>
+                    <SecurityCenter />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/monitor"
+                element={
+                  <RequireAuth>
+                    <ThreatMonitor />
                   </RequireAuth>
                 }
               />

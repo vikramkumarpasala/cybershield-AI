@@ -21,6 +21,7 @@ import { useQuery } from "convex/react";
 import { cn } from "@/lib/utils";
 import {
   Bell,
+  GraduationCap,
   History,
   LayoutDashboard,
   Link2,
@@ -28,6 +29,7 @@ import {
   Menu,
   MessageSquareWarning,
   MessageSquareText,
+  Radar,
   ScanSearch,
   ShieldAlert,
   ShieldCheck,
@@ -43,6 +45,8 @@ const NAV_ITEMS = [
   { to: "/scan/url", label: "URL Scanner", icon: ScanSearch },
   { to: "/scan/message", label: "Message Scanner", icon: MessageSquareWarning },
   { to: "/assistant", label: "AI Assistant", icon: ShieldAlert },
+  { to: "/monitor", label: "Threat Monitor", icon: Radar },
+  { to: "/security", label: "Security Center", icon: GraduationCap },
   { to: "/history", label: "Scan History", icon: History },
 ] as const;
 

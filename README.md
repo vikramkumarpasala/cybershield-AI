@@ -19,6 +19,8 @@ CyberShield-AI/
 │   │   ├── Assistant.tsx         → CyberShield AI chat (structured analysis, quick actions, history)
 │   │   │   └── components/app/AnalysisCard.tsx → structured verdict UI (risk/indicators/actions)
 │   │   ├── History.tsx           → Per-user scan log with filters + expandable indicators
+│   │   ├── SecurityCenter.tsx    → Password analyzer, hardening checklist, lessons + quiz
+│   │   ├── ThreatMonitor.tsx     → Live network threat telemetry (v1 SOC feed)
 │   │   ├── Auth.tsx              → Email OTP + guest sign-in
 │   │   └── NotFound.tsx          → 404
 │   ├── components/
@@ -31,6 +33,7 @@ CyberShield-AI/
 │   │   └── ui/                   → shadcn/ui primitives (button, card, badge…)
 │   ├── lib/
 │   │   ├── scanner/engine.ts     → Phishing detection engine (scanUrl + scanMessage heuristics)
+│   │   ├── security/guide.ts     → Password strength estimator, checklist, lessons, quiz
 │   │   ├── threat-engine/        → v1 network-threat classifier (demo SOC telemetry)
 │   │   ├── api.ts                → Axios layer (base URL from VITE_API_URL, optional mirror)
 │   │   └── utils.ts              → cn() helper
