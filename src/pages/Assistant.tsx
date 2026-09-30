@@ -33,7 +33,6 @@ import {
   History,
   Link2,
   Lock,
-  MailWarning,
   MessageSquareText,
   RotateCcw,
   ScanSearch,
@@ -91,46 +90,6 @@ const QUICK_ACTIONS = [
     label: "Privacy help",
     prompt:
       "I'm worried about my privacy — what app permissions and data-sharing settings should I review?",
-  },
-] as const;
-
-/* --------------------------------- demo mode -------------------------------- */
-
-const DEMOS = [
-  {
-    label: "Phishing message",
-    icon: MailWarning,
-    tone: "text-crit",
-    text:
-      "SECURITY ALERT: Your account will be permanently closed today because we detected unusual activity. You must verify your identity within 24 hours by clicking http://paypa1-secure.top/login — failure to comply will result in permanent loss. Enter your password and card details to confirm.",
-  },
-  {
-    label: "Fake prize message",
-    icon: Sparkles,
-    tone: "text-warn",
-    text:
-      "CONGRATULATIONS!!! You have won a $950 gift card in our monthly prize draw! Claim your reward now at bit.ly/free-prize-9x — just pay a small $2 processing fee with your card to receive it. Act now, offer expires today!",
-  },
-  {
-    label: "Suspicious account alert",
-    icon: TriangleAlert,
-    tone: "text-warn",
-    text:
-      "Dear customer, we detected a sign-in from an unknown device. Your account has been locked. Confirm your login credentials immediately at http://192.168.44.10:8443/verify or your account will be deleted within 24 hours.",
-  },
-  {
-    label: "Safe normal message",
-    icon: ShieldCheck,
-    tone: "text-ok",
-    text:
-      "Hi Alex, quick reminder that our team meeting moved to Thursday at 3pm. The agenda and notes are in the shared doc. See you there!",
-  },
-  {
-    label: "Suspicious URL",
-    icon: Link2,
-    tone: "text-crit",
-    text:
-      "http://secure-appleid.xn--pple-43d.com/signin?redirect=verify-account",
   },
 ] as const;
 
@@ -568,27 +527,6 @@ export default function Assistant() {
                 {qa.label}
               </button>
             ))}
-          </div>
-
-          {/* demo examples */}
-          <div className="mb-3 rounded-xl border border-dashed border-warn/30 bg-warn/5 p-2.5">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-warn">
-              <FlaskConical className="size-3.5" /> DEMO examples — safe to try
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {DEMOS.map((d) => (
-                <button
-                  key={d.label}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void send(`Please analyze this DEMO example:\n\n${d.text}`)}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] transition-colors hover:border-primary/40 disabled:opacity-50 cursor-pointer"
-                >
-                  <d.icon className={"size-3 " + d.tone} />
-                  {d.label}
-                </button>
-              ))}
-            </div>
           </div>
 
           {error && (
