@@ -1,46 +1,89 @@
-# CyberShield-AI — Architecture
+# CyberShield AI — Phishing Detection Console
+
+CyberShield AI scans URLs and messages for phishing patterns, scores risk 0–100 with
+explainable signals, and includes an AI Security Assistant for expert guidance.
 
 ```
 CyberShield-AI/
 │
-├── frontend/      → src/pages, src/components (React 19 + Vite + Tailwind v4)
-├── backend/       → src/convex/threats.ts (Convex ingestion + query API)
-├── ml/            → src/lib/threat-engine/classifier.ts (severity scoring model)
-├── database/      → threatEvents table in src/convex/schema.ts + retention
+├── index.html                    → App entry (title, root mount)
+├── package.json                  → Scripts + dependencies (axios, recharts, convex…)
+├── src/
+│   ├── main.tsx                  → Providers + routes (auth pages protected via RequireAuth)
+│   ├── index.css                 → Dark professional theme tokens (Tailwind v4 @theme)
+│   ├── pages/                    → One file per route
+│   │   ├── Landing.tsx           → Marketing page: hero, features, how-it-works, CTA
+│   │   ├── Dashboard.tsx         → Metrics (total/high/med/low), donut, activity, recent scans
+│   │   ├── UrlScanner.tsx        → URL input + explainable verdict panel
+│   │   ├── MessageScanner.tsx    → Message textarea + explainable verdict panel
+│   │   ├── Assistant.tsx         → AI chat (OpenAI via Convex action, built-in fallback)
+│   │   ├── History.tsx           → Per-user scan log with filters + expandable indicators
+│   │   ├── Auth.tsx              → Email OTP + guest sign-in
+│   │   └── NotFound.tsx          → 404
+│   ├── components/
+│   │   ├── app/                  → App-specific reusable pieces
+│   │   │   ├── AppShell.tsx      → Sidebar + navbar shell for all authed pages
+│   │   │   ├── RiskBadge.tsx     → Consistent risk-level badge (HIGH/MEDIUM/LOW/SAFE)
+   │   │   ├── charts.tsx         → AreaSpark + Donut (dark-theme SVG charts)
+│   │   │   └── ScanWidgets.tsx   → RiskGauge, StatCard, ScanResultCard, ScanLoadingPanel
+│   │   ├── RequireAuth.tsx       → Route guard (redirects to /auth?returnTo=…)
+│   │   └── ui/                   → shadcn/ui primitives (button, card, badge…)
+│   ├── lib/
+│   │   ├── scanner/engine.ts     → Phishing detection engine (scanUrl + scanMessage heuristics)
+│   │   ├── threat-engine/        → v1 network-threat classifier (demo SOC telemetry)
+│   │   ├── api.ts                → Axios layer (base URL from VITE_API_URL, optional mirror)
+│   │   └── utils.ts              → cn() helper
+│   ├── convex/                   → Backend functions + database schema
+│   │   ├── schema.ts             → Tables: users, threatEvents, scans
+│   │   ├── scans.ts              → record / listMine / recent / stats / clear mutations+queries
+│   │   ├── assistant.ts          → "use node" action → OpenAI chat completions + fallback
+│   │   ├── threats.ts            → v1 demo threat feed (tick / ingest / recent / summary)
+│   │   └── users.ts              → currentUser (read-only)
+│   └── hooks/use-auth.ts         → useAuth() → { isLoading, isAuthenticated, user, … }
 └── README.md
 ```
 
 ## Data flow
 
 ```
-(sensor sim) → backend: ingest → ml: classify() → database: threatEvents
-                                                        │
-                                          frontend: reactive query ← dashboard
+user input → ml: scanUrl()/scanMessage() → backend: scans.record → database: scans
+                                                  │
+                                  frontend: reactive queries ← dashboard / history
+
+assistant chat → backend: assistant.ask ("use node") → OpenAI API (gpt-4o-mini)
+                                    └─ fallback → built-in rule-based advisor
 ```
 
-1. The dashboard calls the `tick` action every ~2.5s to advance the demo feed.
-2. `ingestBatch` synthesizes raw sensor events and runs them through the ml-layer
-   `classify()` — every stored event carries a model score and severity.
-3. Events land in the `threatEvents` table (indexed by `ts` and `severity`); a
-   24h retention purge runs on every ingest.
-4. The dashboard subscribes via `api.threats.recent` / `api.threats.summary` —
-   Convex pushes new rows down reactively, no polling for data (only for ticks).
+1. Scanners run the pure heuristic engine client-side for instant verdicts, then
+   persist each scan to the `scans` table attributed to the signed-in user.
+2. The dashboard aggregates via `api.scans.stats` and `api.scans.recent`; Convex
+   pushes updates reactively.
+3. Assistant messages go through the `assistant.ask` Convex action, which calls
+   OpenAI Chat Completions with `process.env.OPENAI_API_KEY`. If the key is
+   missing or the API errors, it falls back to a built-in rule-based expert and
+   the UI labels the answer source honestly.
+4. `src/lib/api.ts` provides the Axios layer; if `VITE_API_URL` is set, every
+   completed scan is best-effort mirrored to an external `/api/scans` endpoint
+   (e.g. a SIEM). No API keys are ever hardcoded.
 
 ## Layers
 
 | Layer    | Location                          | What it does |
 |----------|-----------------------------------|--------------|
-| frontend | `src/pages/Dashboard.tsx`         | Live threat console: KPI panels, sparkline, feed table, alerts, syslog tape |
-| backend  | `src/convex/threats.ts`           | `tick` action, `ingestBatch` internal mutation, `recent`/`summary` queries, retention |
-| ml       | `src/lib/threat-engine/classifier.ts` | Deterministic weighted heuristic → severity + 0–100 confidence score; swap for a trained model behind the same `classify()` signature |
-| database | `src/convex/schema.ts` (`threatEvents`) | Scored telemetry store with `by_ts` and `by_severity` indexes |
+| frontend | `src/pages/*` + `src/components/app/*` | Landing, Dashboard, URL/Message scanners, Assistant chat, History |
+| ml       | `src/lib/scanner/engine.ts`       | 40+ weighted phishing heuristics → 0–100 score, level, indicators, recommendation |
+| backend  | `src/convex/scans.ts`, `src/convex/assistant.ts` | Scan persistence + aggregates; OpenAI-backed assistant action |
+| http     | `src/lib/api.ts`                  | Axios client; optional external SIEM mirror via `VITE_API_URL` |
+| database | `src/convex/schema.ts` (`scans`)  | Scan store with `by_ts` and `by_user_ts` indexes |
+| legacy   | `src/convex/threats.ts` + `src/lib/threat-engine/` | v1 demo SOC telemetry feed (kept for the live-feed layer) |
 
 ## Notes
 
-- Severity thresholds: CRITICAL ≥ 62, HIGH ≥ 48, MEDIUM ≥ 30, else LOW.
-- The `tick` action is currently invoked from the client; for v1.1 consider a
-  Convex cron to keep the feed warm even with no dashboard open.
-- All telemetry is synthetic (demo corpus). No external feeds are contacted.
+- Risk thresholds: HIGH ≥ 65, MEDIUM ≥ 40, LOW ≥ 18, else SAFE.
+- AI model: `gpt-4o-mini` via the `assistant.ask` action; set `OPENAI_API_KEY` in
+  the project environment (Keys / API keys). The app works without it via the
+  built-in advisor fallback.
+- No secret is ever written to source files; the frontend reads no keys at all.
 
 ---
 

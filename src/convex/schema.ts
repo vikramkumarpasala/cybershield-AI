@@ -50,6 +50,30 @@ const schema = defineSchema(
     })
       .index("by_ts", ["ts"])
       .index("by_severity", ["severity"]),
+
+    // database/ — user-initiated phishing scans (URL / message analyzer)
+    scans: defineTable({
+      ts: v.number(), // scan timestamp (ms)
+      type: v.union(v.literal("url"), v.literal("message")),
+      input: v.string(), // scanned URL or message text
+      score: v.number(), // risk score 0–100
+      level: v.union(
+        v.literal("HIGH"),
+        v.literal("MEDIUM"),
+        v.literal("LOW"),
+        v.literal("SAFE"),
+      ),
+      indicators: v.array(
+        v.object({
+          label: v.string(),
+          detail: v.string(),
+          weight: v.number(),
+        }),
+      ),
+      userId: v.optional(v.id("users")),
+    })
+      .index("by_ts", ["ts"])
+      .index("by_user_ts", ["userId", "ts"]),
   },
   {
     schemaValidation: false,

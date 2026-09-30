@@ -3,67 +3,74 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import {
   ArrowRight,
-  BarChart3,
-  Bell,
   Check,
   Fingerprint,
+  Gauge,
   Globe,
-  LayoutDashboard,
+  History,
+  Lock,
   Menu,
+  MessageSquareWarning,
   Radar,
-  Search,
+  ScanSearch,
   ShieldCheck,
-  ShieldX,
+  Sparkles,
   X,
-  Zap,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 const FEATURES = [
   {
-    icon: Radar,
-    title: "Real-Time Detection",
-    desc: "Every packet and request is scored the moment it arrives — detections stream in as they happen, not on batch delays.",
+    icon: ScanSearch,
+    title: "URL Scanner",
+    desc: "Paste any link and get an explainable 0–100 risk score — HTTPS, punycode, brand impersonation, shorteners, credential-bait paths and more.",
     tint: "bg-primary/10 text-primary",
   },
   {
-    icon: Fingerprint,
-    title: "AI Severity Triage",
-    desc: "A classification model assigns CRITICAL→LOW severity with a confidence score, so your team works the most dangerous queue first.",
-    tint: "bg-crit/10 text-crit",
-  },
-  {
-    icon: Zap,
-    title: "Automatic Enforcement",
-    desc: "Known-bad sources are dropped at the edge by policy. Every enforcement action is logged with the rule that fired.",
+    icon: MessageSquareWarning,
+    title: "Message Scanner",
+    desc: "Analyze suspicious emails, SMS and DMs for urgency pressure, credential harvesting, dangerous attachments and too-good-to-be-true lures.",
     tint: "bg-warn/10 text-warn",
   },
   {
-    icon: BarChart3,
-    title: "Executive Reporting",
-    desc: "One click exports your hourly, daily, or audit-ready report — PII masked by default for safe sharing.",
+    icon: Sparkles,
+    title: "AI Security Assistant",
+    desc: "Chat with an AI security expert. Ask how to spot scams, what to do after a bad click, or paste content for a second opinion.",
     tint: "bg-ok/10 text-ok",
   },
   {
-    icon: Globe,
-    title: "Global Sensor Fleet",
-    desc: "Edge gateways, WAFs, IDS sensors, and mail relays report into one console with unified event taxonomies.",
+    icon: Gauge,
+    title: "Live Risk Dashboard",
+    desc: "Total, high, medium and low scan counts with risk distribution and 24h activity — your whole phishing posture at a glance.",
     tint: "bg-primary/10 text-primary",
   },
   {
-    icon: Bell,
-    title: "Smart Alerting",
-    desc: "Priority alerts surface only what needs a human — grouped, deduplicated, and ranked by model confidence.",
+    icon: History,
+    title: "Scan History",
+    desc: "Every scan is logged with its full indicator breakdown, so you can re-check links, share verdicts and audit what your team analyzed.",
     tint: "bg-crit/10 text-crit",
+  },
+  {
+    icon: Fingerprint,
+    title: "Explainable Verdicts",
+    desc: "No black boxes. Each verdict lists the exact signals found, the points they contributed, and the recommended action.",
+    tint: "bg-ok/10 text-ok",
   },
 ];
 
+const SAMPLE_CHECKS = [
+  { label: "http://paypal-verify.tk/login?id=8812", verdict: "High Risk", tint: "text-crit border-crit/25 bg-crit/10" },
+  { label: "https://mail.google.com", verdict: "Safe", tint: "text-ok border-ok/25 bg-ok/10" },
+  { label: "\"Your acct is locked! Confirm at bit.ly/3xK…\"", verdict: "High Risk", tint: "text-crit border-crit/25 bg-crit/10" },
+  { label: "https://github.com/notifications", verdict: "Safe", tint: "text-ok border-ok/25 bg-ok/10" },
+];
+
 const STATS = [
-  { value: "2.4M+", label: "Events screened daily" },
-  { value: "<40ms", label: "Median detection latency" },
-  { value: "99.98%", label: "Platform uptime" },
-  { value: "8", label: "Sensor types supported" },
+  { value: "40+", label: "Detection heuristics" },
+  { value: "<1s", label: "Analysis latency" },
+  { value: "100%", label: "Explainable verdicts" },
+  { value: "24/7", label: "Assistant availability" },
 ];
 
 export default function Landing() {
@@ -72,41 +79,27 @@ export default function Landing() {
 
   const primaryCta = isAuthenticated
     ? { label: "Open dashboard", to: "/dashboard" }
-    : { label: "Start free", to: "/auth?returnTo=%2Fdashboard" };
+    : { label: "Start scanning free", to: "/auth?returnTo=%2Fdashboard" };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* ------------------------------- navbar ------------------------------- */}
-      <header className="sticky top-0 z-40 border-b bg-card/80 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary shadow-soft">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary glow-primary">
               <ShieldCheck className="size-5 text-primary-foreground" />
             </div>
-            <span className="text-base font-bold tracking-tight">CyberShield-AI</span>
+            <span className="text-base font-bold tracking-tight">CyberShield AI</span>
           </Link>
 
           <nav className="ml-8 hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#features" className="transition-colors hover:text-foreground cursor-pointer">
-              Features
-            </a>
-            <a href="#product" className="transition-colors hover:text-foreground cursor-pointer">
-              Product
-            </a>
-            <a href="#stats" className="transition-colors hover:text-foreground cursor-pointer">
-              Why us
-            </a>
+            <a href="#features" className="transition-colors hover:text-foreground cursor-pointer">Features</a>
+            <a href="#how" className="transition-colors hover:text-foreground cursor-pointer">How it works</a>
+            <a href="#product" className="transition-colors hover:text-foreground cursor-pointer">Product</a>
           </nav>
 
-          <div className="relative ml-auto hidden w-56 lg:block">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              placeholder="Search docs…"
-              className="h-9 w-full rounded-xl border border-input bg-scan pl-9 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/30"
-            />
-          </div>
-
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <div className="ml-auto flex items-center gap-2">
             {!isLoading && isAuthenticated ? (
               <Button asChild className="h-9 rounded-xl shadow-soft">
                 <Link to="/dashboard">Dashboard</Link>
@@ -131,11 +124,11 @@ export default function Landing() {
         </div>
 
         {mobileOpen && (
-          <div className="border-t bg-card px-4 py-3 md:hidden">
+          <div className="border-t border-border bg-card px-4 py-3 md:hidden">
             <div className="flex flex-col gap-1 text-sm font-medium">
               <a href="#features" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent cursor-pointer">Features</a>
+              <a href="#how" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent cursor-pointer">How it works</a>
               <a href="#product" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent cursor-pointer">Product</a>
-              <a href="#stats" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent cursor-pointer">Why us</a>
               <Link to="/auth" onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 hover:bg-accent">Sign in</Link>
             </div>
           </div>
@@ -148,65 +141,62 @@ export default function Landing() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(600px 300px at 20% 0%, oklch(0.51 0.21 274 / 0.08), transparent 70%), radial-gradient(500px 260px at 85% 10%, oklch(0.62 0.17 155 / 0.07), transparent 70%)",
+              "radial-gradient(700px 340px at 18% -5%, oklch(0.77 0.13 205 / 0.14), transparent 70%), radial-gradient(560px 300px at 88% 8%, oklch(0.68 0.2 25 / 0.08), transparent 70%)",
           }}
         />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage:
+              "linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+            maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent)",
+            WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent)",
+          }}
+        />
+
         <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 lg:pb-24 lg:pt-24">
           <div className="mx-auto max-w-3xl text-center">
             <Badge
               variant="outline"
-              className="mx-auto mb-5 gap-1.5 rounded-full border-primary/25 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary"
+              className="mx-auto mb-5 gap-1.5 rounded-full border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary"
             >
-              <Zap className="size-3.5" /> AI-powered threat intelligence · v1
+              <Radar className="size-3.5" /> AI-powered phishing defense
             </Badge>
             <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-              Security your team
+              Spot the phish.
               <br />
-              <span className="text-primary">actually enjoys using.</span>
+              <span className="text-primary">Before it hooks you.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-              CyberShield-AI watches your network around the clock, scores every threat with
-              machine intelligence, and hands your team a calm, clear console — instead of
-              another noisy alert queue.
+              CyberShield AI scans any link or message for phishing patterns, scores the risk
+              from 0–100 with explainable signals, and backs it all with an AI security
+              assistant that never sleeps.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="h-12 rounded-xl px-6 text-sm shadow-lifted">
+              <Button asChild size="lg" className="h-12 rounded-xl px-6 text-sm shadow-lifted glow-primary">
                 <Link to={primaryCta.to}>
                   {primaryCta.label} <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 rounded-xl px-6 text-sm"
-              >
-                <a href="#product">
-                  <LayoutDashboard className="size-4" /> See the console
-                </a>
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl px-6 text-sm">
+                <a href="#product">See the console</a>
               </Button>
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <Check className="size-3.5 text-ok" /> No credit card required
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Check className="size-3.5 text-ok" /> Guest access available
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Check className="size-3.5 text-ok" /> Set up in seconds
-              </span>
+              <span className="flex items-center gap-1.5"><Check className="size-3.5 text-ok" /> No credit card</span>
+              <span className="flex items-center gap-1.5"><Check className="size-3.5 text-ok" /> Guest access</span>
+              <span className="flex items-center gap-1.5"><Check className="size-3.5 text-ok" /> Results in seconds</span>
             </div>
           </div>
 
-          {/* dashboard mock */}
+          {/* product mock */}
           <div id="product" className="relative mx-auto mt-14 max-w-5xl scroll-mt-24">
-            <div className="overflow-hidden rounded-2xl border bg-card shadow-lifted">
-              {/* mock window chrome */}
-              <div className="flex items-center gap-2 border-b bg-scan px-4 py-3">
-                <span className="size-2.5 rounded-full bg-crit/60" />
-                <span className="size-2.5 rounded-full bg-warn/60" />
-                <span className="size-2.5 rounded-full bg-ok/60" />
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lifted">
+              <div className="flex items-center gap-2 border-b border-border bg-scan px-4 py-3">
+                <span className="size-2.5 rounded-full bg-crit/70" />
+                <span className="size-2.5 rounded-full bg-warn/70" />
+                <span className="size-2.5 rounded-full bg-ok/70" />
                 <span className="ml-3 hidden text-xs text-muted-foreground sm:block">
                   app.cybershield.ai/dashboard
                 </span>
@@ -214,15 +204,15 @@ export default function Landing() {
                   <span className="size-1.5 rounded-full bg-ok" /> LIVE
                 </span>
               </div>
-              {/* mock body */}
               <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-3">
-                <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+                <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
                   {[
-                    { label: "Threats blocked", value: "1,284", tint: "text-ok", icon: ShieldCheck },
-                    { label: "Critical alerts", value: "3", tint: "text-crit", icon: ShieldX },
-                    { label: "Sensors online", value: "8 / 8", tint: "text-primary", icon: Radar },
+                    { label: "Total scans", value: "1,284", tint: "text-primary", icon: ScanSearch },
+                    { label: "High risk", value: "3", tint: "text-crit", icon: Lock },
+                    { label: "Medium risk", value: "17", tint: "text-warn", icon: Radar },
+                    { label: "Safe / low", value: "1,264", tint: "text-ok", icon: ShieldCheck },
                   ].map((m) => (
-                    <div key={m.label} className="rounded-xl border bg-background p-4">
+                    <div key={m.label} className="rounded-xl border border-border bg-background p-4">
                       <div className="flex items-center justify-between">
                         <p className="text-xs text-muted-foreground">{m.label}</p>
                         <m.icon className={"size-4 " + m.tint} />
@@ -230,31 +220,23 @@ export default function Landing() {
                       <p className="mt-2 text-xl font-bold tabular-nums">{m.value}</p>
                     </div>
                   ))}
-                  {/* spark */}
-                  <div className="rounded-xl border bg-background p-4 sm:col-span-3">
+                  <div className="rounded-xl border border-border bg-background p-4 sm:col-span-2">
                     <div className="mb-2 flex items-center justify-between">
-                      <p className="text-xs font-medium">Threat activity · live</p>
-                      <span className="text-[10px] text-muted-foreground">last 2 min</span>
+                      <p className="text-xs font-medium">Scan activity · 24h</p>
+                      <span className="text-[10px] text-muted-foreground">auto-updating</span>
                     </div>
                     <MiniSpark />
                   </div>
                 </div>
-                {/* mock alerts */}
-                <div className="rounded-xl border bg-background p-4">
-                  <p className="mb-3 text-xs font-medium">Priority alerts</p>
+                <div className="rounded-xl border border-border bg-background p-4">
+                  <p className="mb-3 text-xs font-medium">Recent verdicts</p>
                   <div className="space-y-2.5">
-                    {[
-                      { sev: "CRITICAL", type: "SQL_INJECT", tint: "bg-crit/10 text-crit border-crit/20" },
-                      { sev: "HIGH", type: "BRUTE_FORCE", tint: "bg-warn/10 text-warn border-warn/20" },
-                      { sev: "HIGH", type: "DDOS_BURST", tint: "bg-warn/10 text-warn border-warn/20" },
-                      { sev: "MEDIUM", type: "PORT_SCAN", tint: "bg-scan text-foreground border-border" },
-                    ].map((a) => (
-                      <div key={a.type} className="rounded-lg border p-2.5">
-                        <span className={"inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold " + a.tint}>
-                          {a.sev}
+                    {SAMPLE_CHECKS.map((s) => (
+                      <div key={s.label} className="rounded-lg border border-border p-2.5">
+                        <p className="truncate text-xs font-medium">{s.label}</p>
+                        <span className={"mt-1.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold " + s.tint}>
+                          {s.verdict}
                         </span>
-                        <p className="mt-1.5 text-xs font-medium">{a.type}</p>
-                        <p className="text-[10px] text-muted-foreground">edge-gw-01 · auto-blocked</p>
                       </div>
                     ))}
                   </div>
@@ -262,29 +244,29 @@ export default function Landing() {
               </div>
             </div>
             <p className="mt-4 text-center text-xs text-muted-foreground">
-              The actual live console — sign in to explore it with streaming demo data.
+              The actual live console — sign in and scan with your own links and messages.
             </p>
           </div>
         </div>
       </section>
 
       {/* ------------------------------ features ------------------------------ */}
-      <section id="features" className="border-t bg-card scroll-mt-20">
+      <section id="features" className="border-t border-border bg-card scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-semibold text-primary">Everything in one console</p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-              Built for calm, confident response
+              Complete phishing defense, zero noise
             </h2>
             <p className="mt-3 text-muted-foreground">
-              From raw packets to board-ready reports — CyberShield-AI covers the full loop.
+              Scan links, analyze messages, ask an expert, and keep a full audit trail.
             </p>
           </div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="group rounded-2xl border bg-background p-6 transition-all hover:-translate-y-1 hover:shadow-lifted"
+                className="group rounded-2xl border border-border bg-background p-6 transition-all hover:-translate-y-1 hover:shadow-lifted"
               >
                 <div className={"flex size-11 items-center justify-center rounded-xl " + f.tint}>
                   <f.icon className="size-5" />
@@ -297,10 +279,35 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ------------------------------- how it works ------------------------- */}
+      <section id="how" className="scroll-mt-20 border-t border-border">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-primary">How it works</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+              From suspicious to certain in three steps
+            </h2>
+          </div>
+          <div className="mt-12 grid gap-5 md:grid-cols-3">
+            {[
+              { n: "01", title: "Paste it in", desc: "Drop a URL into the URL Scanner or a suspicious email / SMS into the Message Scanner." },
+              { n: "02", title: "Get scored", desc: "The heuristic engine runs 40+ structural and linguistic checks and produces a 0–100 risk score." },
+              { n: "03", title: "Act with confidence", desc: "Follow the recommended action, review each detected signal, or ask the AI assistant for guidance." },
+            ].map((s) => (
+              <div key={s.n} className="relative rounded-2xl border border-border bg-card p-6 shadow-soft">
+                <span className="text-4xl font-bold text-primary/20">{s.n}</span>
+                <h3 className="mt-3 font-semibold tracking-tight">{s.title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* -------------------------------- stats ------------------------------- */}
-      <section id="stats" className="scroll-mt-20 border-t">
+      <section className="border-t border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <div className="grid gap-8 rounded-2xl border bg-card p-8 shadow-soft sm:grid-cols-2 lg:grid-cols-4 lg:p-10">
+          <div className="grid gap-8 rounded-2xl border border-border bg-background p-8 shadow-soft sm:grid-cols-2 lg:grid-cols-4 lg:p-10">
             {STATS.map((s) => (
               <div key={s.label} className="text-center">
                 <p className="text-3xl font-bold tracking-tight text-primary">{s.value}</p>
@@ -312,16 +319,18 @@ export default function Landing() {
       </section>
 
       {/* --------------------------------- CTA -------------------------------- */}
-      <section className="border-t bg-card">
+      <section className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-20 text-center sm:px-6">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            See your threats clearly. Today.
+          <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 glow-primary">
+            <Globe className="size-6 text-primary" />
+          </div>
+          <h2 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl">
+            Don't click. Scan first.
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-muted-foreground">
-            Sign in with email or explore as a guest — the live console comes up with
-            streaming data in seconds.
+            Sign in with email or explore as a guest — your scanning console is ready in seconds.
           </p>
-          <Button asChild size="lg" className="mt-8 h-12 rounded-xl px-8 text-sm shadow-lifted">
+          <Button asChild size="lg" className="mt-8 h-12 rounded-xl px-8 text-sm shadow-lifted glow-primary">
             <Link to={primaryCta.to}>
               {primaryCta.label} <ArrowRight className="size-4" />
             </Link>
@@ -330,13 +339,13 @@ export default function Landing() {
       </section>
 
       {/* -------------------------------- footer ------------------------------ */}
-      <footer className="border-t">
+      <footer className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 text-primary" />
-            <span className="font-medium text-foreground">CyberShield-AI</span>
+            <span className="font-medium text-foreground">CyberShield AI</span>
           </div>
-          <span>© {new Date().getFullYear()} CyberShield-AI · Demo telemetry only</span>
+          <span>© {new Date().getFullYear()} CyberShield AI · Heuristic analysis, not a guarantee</span>
         </div>
       </footer>
     </div>
@@ -355,12 +364,12 @@ function MiniSpark() {
     <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full" preserveAspectRatio="none">
       <defs>
         <linearGradient id="herospark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
+          <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon points={`0,${h} ${pts} ${w},${h}`} fill="url(#herospark)" />
-      <polyline points={pts} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={pts} fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }

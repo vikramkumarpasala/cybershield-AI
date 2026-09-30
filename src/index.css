@@ -42,47 +42,48 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* CHANGE VALUES FOR THEME — modern light GUI: clean whites, indigo primary, soft shadows, rounded surfaces */
+/* CHANGE VALUES FOR THEME — dark professional SOC: deep navy surfaces, electric-cyan primary, status glow accents */
 :root {
+  color-scheme: dark;
   --radius: 0.75rem;
-  --background: oklch(0.985 0.002 260);
-  --foreground: oklch(0.21 0.02 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.02 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.02 265);
-  --primary: oklch(0.51 0.21 274); /* confident indigo */
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.005 260);
-  --secondary-foreground: oklch(0.3 0.02 265);
-  --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.52 0.02 265);
-  --accent: oklch(0.95 0.02 275); /* soft indigo wash for hovers */
-  --accent-foreground: oklch(0.35 0.08 274);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.006 260);
-  --input: oklch(0.92 0.006 260);
-  --ring: oklch(0.51 0.21 274);
-  --chart-1: oklch(0.51 0.21 274); /* indigo */
-  --chart-2: oklch(0.72 0.15 75); /* amber */
-  --chart-3: oklch(0.68 0.13 195); /* cyan */
-  --chart-4: oklch(0.577 0.245 27.325); /* red */
-  --chart-5: oklch(0.65 0.15 150); /* green */
-  --sidebar: oklch(0.995 0.002 260);
-  --sidebar-foreground: oklch(0.3 0.02 265);
-  --sidebar-primary: oklch(0.51 0.21 274);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.02 275);
-  --sidebar-accent-foreground: oklch(0.35 0.08 274);
-  --sidebar-border: oklch(0.93 0.006 260);
-  --sidebar-ring: oklch(0.51 0.21 274);
+  --background: oklch(0.165 0.02 255);
+  --foreground: oklch(0.93 0.012 250);
+  --card: oklch(0.205 0.022 255);
+  --card-foreground: oklch(0.93 0.012 250);
+  --popover: oklch(0.21 0.022 255);
+  --popover-foreground: oklch(0.93 0.012 250);
+  --primary: oklch(0.77 0.13 205); /* electric cyan */
+  --primary-foreground: oklch(0.16 0.03 240);
+  --secondary: oklch(0.26 0.024 255);
+  --secondary-foreground: oklch(0.88 0.015 250);
+  --muted: oklch(0.25 0.022 255);
+  --muted-foreground: oklch(0.67 0.015 250);
+  --accent: oklch(0.28 0.03 235); /* cyan-indigo hover wash */
+  --accent-foreground: oklch(0.93 0.02 220);
+  --destructive: oklch(0.63 0.2 25);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.77 0.13 205);
+  --chart-1: oklch(0.77 0.13 205); /* cyan */
+  --chart-2: oklch(0.8 0.15 80); /* amber */
+  --chart-3: oklch(0.72 0.14 195); /* teal */
+  --chart-4: oklch(0.66 0.22 25); /* red */
+  --chart-5: oklch(0.74 0.16 150); /* green */
+  --sidebar: oklch(0.185 0.021 255);
+  --sidebar-foreground: oklch(0.88 0.015 250);
+  --sidebar-primary: oklch(0.77 0.13 205);
+  --sidebar-primary-foreground: oklch(0.16 0.03 240);
+  --sidebar-accent: oklch(0.27 0.028 245);
+  --sidebar-accent-foreground: oklch(0.93 0.02 220);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.77 0.13 205);
 
-  /* status colors used by dashboard severity classes */
-  --ok: oklch(0.62 0.17 155); /* emerald */
-  --warn: oklch(0.72 0.15 75); /* amber */
-  --crit: oklch(0.577 0.245 27.325); /* red */
-  --grid-line: oklch(0.92 0.006 260);
-  --scan: oklch(0.965 0.005 260); /* subtle filled background */
+  /* status colors used across the console (text-ok / text-warn / text-crit / bg-scan) */
+  --ok: oklch(0.76 0.16 155); /* emerald */
+  --warn: oklch(0.81 0.15 80); /* amber */
+  --crit: oklch(0.68 0.2 25); /* red */
+  --grid-line: oklch(0.29 0.024 255);
+  --scan: oklch(0.235 0.022 255); /* subtle filled background */
 }
 
 @theme inline {
@@ -102,17 +103,42 @@
   }
 }
 
-/* soft elevation used across cards and panels */
+/* deep elevation tuned for dark surfaces — used across cards and panels */
 @layer utilities {
   .shadow-soft {
     box-shadow:
-      0 1px 2px rgb(16 24 40 / 0.04),
-      0 1px 3px rgb(16 24 40 / 0.06);
+      0 1px 2px rgb(2 6 23 / 0.5),
+      0 1px 3px rgb(2 6 23 / 0.4);
   }
   .shadow-lifted {
     box-shadow:
-      0 4px 8px -2px rgb(16 24 40 / 0.08),
-      0 2px 4px -2px rgb(16 24 40 / 0.05);
+      0 10px 28px -8px rgb(2 6 23 / 0.65),
+      0 2px 8px -2px rgb(2 6 23 / 0.5);
+  }
+  .glow-primary {
+    box-shadow: 0 0 0 1px oklch(0.77 0.13 205 / 0.25), 0 0 24px oklch(0.77 0.13 205 / 0.18);
+  }
+}
+
+/* dark-console polish: selection + scrollbars */
+@layer base {
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--grid-line) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--grid-line);
+    border-radius: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
   }
 }
 
