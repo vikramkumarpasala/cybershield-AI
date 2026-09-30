@@ -32,12 +32,24 @@ const schema = defineSchema(
       role: v.optional(roleValidator), // role of the user. do not remove
     }).index("email", ["email"]), // index for the email. do not remove or modify
 
-    // add other tables here
-
-    // tableName: defineTable({
-    //   ...
-    //   // table fields
-    // }).index("by_field", ["field"])
+    // database/ — threat telemetry store (v1)
+    threatEvents: defineTable({
+      ts: v.number(), // event timestamp (ms)
+      severity: v.union(
+        v.literal("CRITICAL"),
+        v.literal("HIGH"),
+        v.literal("MEDIUM"),
+        v.literal("LOW"),
+      ),
+      type: v.string(), // attack vector, e.g. SQL_INJECT
+      source: v.string(), // sensor that reported the event
+      attackerHost: v.string(),
+      targetHost: v.string(),
+      rule: v.number(),
+      score: v.number(), // model confidence 0–100
+    })
+      .index("by_ts", ["ts"])
+      .index("by_severity", ["severity"]),
   },
   {
     schemaValidation: false,

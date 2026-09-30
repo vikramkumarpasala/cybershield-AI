@@ -1,3 +1,49 @@
+# CyberShield-AI — Architecture
+
+```
+CyberShield-AI/
+│
+├── frontend/      → src/pages, src/components (React 19 + Vite + Tailwind v4)
+├── backend/       → src/convex/threats.ts (Convex ingestion + query API)
+├── ml/            → src/lib/threat-engine/classifier.ts (severity scoring model)
+├── database/      → threatEvents table in src/convex/schema.ts + retention
+└── README.md
+```
+
+## Data flow
+
+```
+(sensor sim) → backend: ingest → ml: classify() → database: threatEvents
+                                                        │
+                                          frontend: reactive query ← dashboard
+```
+
+1. The dashboard calls the `tick` action every ~2.5s to advance the demo feed.
+2. `ingestBatch` synthesizes raw sensor events and runs them through the ml-layer
+   `classify()` — every stored event carries a model score and severity.
+3. Events land in the `threatEvents` table (indexed by `ts` and `severity`); a
+   24h retention purge runs on every ingest.
+4. The dashboard subscribes via `api.threats.recent` / `api.threats.summary` —
+   Convex pushes new rows down reactively, no polling for data (only for ticks).
+
+## Layers
+
+| Layer    | Location                          | What it does |
+|----------|-----------------------------------|--------------|
+| frontend | `src/pages/Dashboard.tsx`         | Live threat console: KPI panels, sparkline, feed table, alerts, syslog tape |
+| backend  | `src/convex/threats.ts`           | `tick` action, `ingestBatch` internal mutation, `recent`/`summary` queries, retention |
+| ml       | `src/lib/threat-engine/classifier.ts` | Deterministic weighted heuristic → severity + 0–100 confidence score; swap for a trained model behind the same `classify()` signature |
+| database | `src/convex/schema.ts` (`threatEvents`) | Scored telemetry store with `by_ts` and `by_severity` indexes |
+
+## Notes
+
+- Severity thresholds: CRITICAL ≥ 62, HIGH ≥ 48, MEDIUM ≥ 30, else LOW.
+- The `tick` action is currently invoked from the client; for v1.1 consider a
+  Convex cron to keep the feed warm even with no dashboard open.
+- All telemetry is synthetic (demo corpus). No external feeds are contacted.
+
+---
+
 ## Overview
 
 This project uses the following tech stack:
