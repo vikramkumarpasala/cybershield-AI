@@ -16,7 +16,8 @@ CyberShield-AI/
 │   │   ├── Dashboard.tsx         → Metrics (total/high/med/low), donut, activity, recent scans
 │   │   ├── UrlScanner.tsx        → URL input + explainable verdict panel
 │   │   ├── MessageScanner.tsx    → Message textarea + explainable verdict panel
-│   │   ├── Assistant.tsx         → AI chat (OpenAI via Convex action, built-in fallback)
+│   │   ├── Assistant.tsx         → CyberShield AI chat (structured analysis, quick actions, history)
+│   │   │   └── components/app/AnalysisCard.tsx → structured verdict UI (risk/indicators/actions)
 │   │   ├── History.tsx           → Per-user scan log with filters + expandable indicators
 │   │   ├── Auth.tsx              → Email OTP + guest sign-in
 │   │   └── NotFound.tsx          → 404
@@ -34,9 +35,11 @@ CyberShield-AI/
 │   │   ├── api.ts                → Axios layer (base URL from VITE_API_URL, optional mirror)
 │   │   └── utils.ts              → cn() helper
 │   ├── convex/                   → Backend functions + database schema
-│   │   ├── schema.ts             → Tables: users, threatEvents, scans
+│   │   ├── schema.ts             → Tables: users, threatEvents, scans, chatSessions
 │   │   ├── scans.ts              → record / listMine / recent / stats / clear mutations+queries
-│   │   ├── assistant.ts          → "use node" action → OpenAI chat completions + fallback
+│   │   ├── assistant.ts          → "use node" action → defensive system prompt, intent detection,
+│   │   │                           heuristic evidence, rate limit, OpenAI + local fallback
+│   │   ├── chat.ts               → chat session persistence (list/create/save/clear/delete)
 │   │   ├── threats.ts            → v1 demo threat feed (tick / ingest / recent / summary)
 │   │   └── users.ts              → currentUser (read-only)
 │   └── hooks/use-auth.ts         → useAuth() → { isLoading, isAuthenticated, user, … }

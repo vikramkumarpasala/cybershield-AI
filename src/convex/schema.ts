@@ -74,6 +74,40 @@ const schema = defineSchema(
     })
       .index("by_ts", ["ts"])
       .index("by_user_ts", ["userId", "ts"]),
+
+    // database/ — AI assistant chat sessions (persistent conversation history)
+    chatSessions: defineTable({
+      userId: v.optional(v.id("users")),
+      title: v.string(),
+      ts: v.number(), // last-updated timestamp (ms)
+      messages: v.array(
+        v.object({
+          role: v.union(v.literal("user"), v.literal("assistant")),
+          content: v.string(),
+          ts: v.number(),
+          source: v.optional(v.union(v.literal("openai"), v.literal("local"))),
+          analysis: v.optional(
+            v.object({
+              riskLevel: v.union(
+                v.literal("LOW"),
+                v.literal("MEDIUM"),
+                v.literal("HIGH"),
+                v.literal("UNKNOWN"),
+              ),
+              threatType: v.string(),
+              why: v.string(),
+              indicators: v.array(v.string()),
+              actions: v.array(v.string()),
+              confidence: v.union(
+                v.literal("LOW"),
+                v.literal("MEDIUM"),
+                v.literal("HIGH"),
+              ),
+            }),
+          ),
+        }),
+      ),
+    }).index("by_user_ts", ["userId", "ts"]),
   },
   {
     schemaValidation: false,

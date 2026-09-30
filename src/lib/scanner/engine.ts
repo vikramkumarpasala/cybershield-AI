@@ -260,6 +260,24 @@ function includesPhrase(text: string, phrase: string): boolean {
   return text.includes(phrase);
 }
 
+/* ---------------------------- shared helpers -------------------------------- */
+
+/** Extract candidate URLs (absolute, plus bare www. hosts) from free text. */
+export function extractUrls(text: string): string[] {
+  const abs = text.match(ABS_URL_RE) ?? [];
+  const bare = [...text.matchAll(BARE_WWW_RE)].map((m) => m[1]);
+  return [...new Set([...abs, ...bare.map((b) => `http://${b}`)])].slice(0, 5);
+}
+
+/** Best-effort hostname extraction for display purposes; null if unparseable. */
+export function hostOf(rawUrl: string): string | null {
+  try {
+    return new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `http://${rawUrl}`).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 function phraseIndicator(
   phrases: string[],
   text: string,
