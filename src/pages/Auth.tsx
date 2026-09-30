@@ -116,26 +116,23 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
       {/* Auth Content */}
       <div className="flex-1 flex items-center justify-center">
         <div className="flex items-center justify-center h-full flex-col">
-        <Card className="min-w-[350px] pb-0 rounded-md border-border bg-card shadow-none">
+        <Card className="min-w-[350px] pb-0 rounded-2xl border-border bg-card shadow-lifted">
           {step === "signIn" ? (
             <>
               <CardHeader className="text-center">
                 <div className="flex justify-center">
                   <div
-                    className="mb-4 mt-4 flex size-12 cursor-pointer items-center justify-center rounded-sm border border-border bg-scan"
+                    className="mb-4 mt-4 flex size-12 cursor-pointer items-center justify-center rounded-xl bg-primary shadow-soft"
                     onClick={() => navigate("/")}
                     role="button"
                     tabIndex={0}
                   >
-                    <ShieldCheck className="size-6 text-ok" />
+                    <ShieldCheck className="size-6 text-primary-foreground" />
                   </div>
                 </div>
-                <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
-                  cybershield-ai · secure access
-                </p>
-                <CardTitle className="mt-1 text-xl">Operator Sign-in</CardTitle>
+                <CardTitle className="mt-1 text-xl font-bold tracking-tight">Welcome back</CardTitle>
                 <CardDescription>
-                  Enter your email to log in or sign up
+                  Sign in to open your live threat console
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleEmailSubmit}>
@@ -148,7 +145,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                         name="email"
                         placeholder="name@example.com"
                         type="email"
-                        className="h-9 rounded-sm pl-9 text-xs"
+                        className="h-10 rounded-xl pl-9 text-sm"
                         disabled={isLoading}
                         required
                       />
@@ -157,7 +154,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                       type="submit"
                       variant="outline"
                       size="icon"
-                      className="rounded-sm"
+                      className="rounded-xl"
                       disabled={isLoading}
                     >
                       {isLoading ? (
@@ -168,7 +165,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     </Button>
                   </div>
                   {error && (
-                    <p className="mt-2 text-sm text-red-500">{error}</p>
+                    <p className="mt-2 text-sm text-destructive">{error}</p>
                   )}
                   
                   <div className="mt-4">
@@ -186,7 +183,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     <Button
                       type="button"
                       variant="outline"
-                      className="mt-4 w-full rounded-sm text-xs uppercase tracking-wider hover:bg-scan"
+                      className="mt-4 w-full rounded-xl text-sm"
                       onClick={handleGuestLogin}
                       disabled={isLoading}
                     >
@@ -234,7 +231,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     </InputOTP>
                   </div>
                   {error && (
-                    <p className="mt-2 text-sm text-crit text-center">
+                    <p className="mt-2 text-sm text-destructive text-center">
                       {error}
                     </p>
                   )}
@@ -252,7 +249,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                 <CardFooter className="flex-col gap-2">
                   <Button
                     type="submit"
-                    className="w-full rounded-sm text-xs uppercase tracking-wider"
+                    className="w-full rounded-xl text-sm shadow-soft"
                     disabled={isLoading || otp.length !== 6}
                   >
                     {isLoading ? (
@@ -272,7 +269,7 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                     variant="ghost"
                     onClick={() => setStep("signIn")}
                     disabled={isLoading}
-                    className="w-full rounded-sm text-xs uppercase tracking-wider"
+                    className="w-full rounded-xl text-sm"
                   >
                     Use different email
                   </Button>
@@ -281,13 +278,13 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
             </>
           )}
 
-          <div className="py-4 px-6 text-xs text-center text-muted-foreground bg-scan border-t border-border rounded-b-md">
-            secured by{" "}
+          <div className="py-4 px-6 text-xs text-center text-muted-foreground bg-scan border-t border-border rounded-b-2xl">
+            Secured by{" "}
             <a
               href="https://freebuff.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-ok transition-colors"
+              className="underline transition-colors hover:text-primary"
             >
               freebuff.com
             </a>

@@ -42,47 +42,47 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* CHANGE VALUES FOR THEME — light terminal: off-white paper, mono type, green/amber status accents */
+/* CHANGE VALUES FOR THEME — modern light GUI: clean whites, indigo primary, soft shadows, rounded surfaces */
 :root {
-  --radius: 0.375rem;
-  --background: oklch(0.975 0.003 110); /* warm off-white terminal paper */
-  --foreground: oklch(0.28 0.015 140); /* near-black with a green undertone */
-  --card: oklch(0.995 0.002 110);
-  --card-foreground: oklch(0.28 0.015 140);
-  --popover: oklch(0.995 0.002 110);
-  --popover-foreground: oklch(0.28 0.015 140);
-  --primary: oklch(0.515 0.13 150); /* restrained terminal green */
-  --primary-foreground: oklch(0.995 0.002 110);
-  --secondary: oklch(0.945 0.006 110);
-  --secondary-foreground: oklch(0.33 0.015 140);
-  --muted: oklch(0.945 0.006 110);
-  --muted-foreground: oklch(0.51 0.012 140);
-  --accent: oklch(0.93 0.03 110); /* faint green wash */
-  --accent-foreground: oklch(0.33 0.015 140);
+  --radius: 0.75rem;
+  --background: oklch(0.985 0.002 260);
+  --foreground: oklch(0.21 0.02 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 265);
+  --primary: oklch(0.51 0.21 274); /* confident indigo */
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.005 260);
+  --secondary-foreground: oklch(0.3 0.02 265);
+  --muted: oklch(0.96 0.005 260);
+  --muted-foreground: oklch(0.52 0.02 265);
+  --accent: oklch(0.95 0.02 275); /* soft indigo wash for hovers */
+  --accent-foreground: oklch(0.35 0.08 274);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.885 0.008 120); /* hairline grid lines */
-  --input: oklch(0.885 0.008 120);
-  --ring: oklch(0.515 0.13 150);
-  --chart-1: oklch(0.515 0.13 150); /* green */
-  --chart-2: oklch(0.71 0.14 75); /* amber */
-  --chart-3: oklch(0.44 0.09 155); /* deep green */
+  --border: oklch(0.92 0.006 260);
+  --input: oklch(0.92 0.006 260);
+  --ring: oklch(0.51 0.21 274);
+  --chart-1: oklch(0.51 0.21 274); /* indigo */
+  --chart-2: oklch(0.72 0.15 75); /* amber */
+  --chart-3: oklch(0.68 0.13 195); /* cyan */
   --chart-4: oklch(0.577 0.245 27.325); /* red */
-  --chart-5: oklch(0.55 0.05 130); /* gray-green */
-  --sidebar: oklch(0.985 0.002 110);
-  --sidebar-foreground: oklch(0.28 0.015 140);
-  --sidebar-primary: oklch(0.515 0.13 150);
-  --sidebar-primary-foreground: oklch(0.995 0.002 110);
-  --sidebar-accent: oklch(0.93 0.03 110);
-  --sidebar-accent-foreground: oklch(0.33 0.015 140);
-  --sidebar-border: oklch(0.885 0.008 120);
-  --sidebar-ring: oklch(0.515 0.13 150);
+  --chart-5: oklch(0.65 0.15 150); /* green */
+  --sidebar: oklch(0.995 0.002 260);
+  --sidebar-foreground: oklch(0.3 0.02 265);
+  --sidebar-primary: oklch(0.51 0.21 274);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.95 0.02 275);
+  --sidebar-accent-foreground: oklch(0.35 0.08 274);
+  --sidebar-border: oklch(0.93 0.006 260);
+  --sidebar-ring: oklch(0.51 0.21 274);
 
-  /* terminal theme extensions */
-  --ok: oklch(0.515 0.13 150);
-  --warn: oklch(0.71 0.14 75);
-  --crit: oklch(0.577 0.245 27.325);
-  --grid-line: oklch(0.9 0.006 120);
-  --scan: oklch(0.93 0.03 110);
+  /* status colors used by dashboard severity classes */
+  --ok: oklch(0.62 0.17 155); /* emerald */
+  --warn: oklch(0.72 0.15 75); /* amber */
+  --crit: oklch(0.577 0.245 27.325); /* red */
+  --grid-line: oklch(0.92 0.006 260);
+  --scan: oklch(0.965 0.005 260); /* subtle filled background */
 }
 
 @theme inline {
@@ -91,12 +91,28 @@
   --color-crit: var(--crit);
   --color-grid-line: var(--grid-line);
   --color-scan: var(--scan);
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
   body {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* soft elevation used across cards and panels */
+@layer utilities {
+  .shadow-soft {
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.04),
+      0 1px 3px rgb(16 24 40 / 0.06);
+  }
+  .shadow-lifted {
+    box-shadow:
+      0 4px 8px -2px rgb(16 24 40 / 0.08),
+      0 2px 4px -2px rgb(16 24 40 / 0.05);
   }
 }
 
