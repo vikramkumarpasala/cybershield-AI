@@ -1,5 +1,6 @@
 import { AppShell, PageHeading } from "@/components/app/AppShell";
 import { SecurityCoach } from "@/components/app/SecurityCoach";
+import { PasswordAdvisor } from "@/components/app/PasswordAdvisor";
 import { StatCard, ScanLoadingPanel } from "@/components/app/ScanWidgets";
 import { AreaSpark, Donut } from "@/components/app/charts";
 import { RiskBadge } from "@/components/app/RiskBadge";
@@ -270,6 +271,11 @@ export default function Dashboard() {
           {/* personalized security coach */}
           <div className="mt-6">
             <SecurityCoach userName={firstName} />
+          </div>
+
+          {/* password security advisor */}
+          <div className="mt-6">
+            <PasswordAdvisor />
           </div>
 
           {/* system panel */}

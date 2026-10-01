@@ -14,7 +14,8 @@ CyberShield-AI/
 │   ├── pages/                    → One file per route
 │   │   ├── Landing.tsx           → Marketing page: hero, features, how-it-works, CTA
 │   │   ├── Dashboard.tsx         → Metrics (total/high/med/low), donut, activity, recent scans,
-│   │   │                           Personalized Security Coach (habit quiz + defensive checklist)
+│   │   │                           Personalized Security Coach (habit quiz + defensive checklist),
+│   │   │                           Password Security Advisor (create / hygiene / MFA)
 │   │   ├── UrlScanner.tsx        → URL input + explainable verdict panel
 │   │   ├── MessageScanner.tsx    → Message textarea + explainable verdict panel
 │   │   ├── Assistant.tsx         → CyberShield AI chat (structured analysis, quick actions, history)
@@ -30,6 +31,7 @@ CyberShield-AI/
 │   │   │   ├── RiskBadge.tsx     → Consistent risk-level badge (HIGH/MEDIUM/LOW/SAFE)
 │   │   │   ├── charts.tsx         → AreaSpark + Donut (dark-theme SVG charts)
 │   │   │   ├── SecurityCoach.tsx  → Personalized coach: habit quiz + defensive checklist
+│   │   │   ├── PasswordAdvisor.tsx → Password guidance (generator, hygiene, MFA) — no real passwords
 │   │   │   └── ScanWidgets.tsx   → RiskGauge, StatCard, ScanResultCard, ScanLoadingPanel
 │   │   ├── RequireAuth.tsx       → Route guard (redirects to /auth?returnTo=…)
 │   │   └── ui/                   → shadcn/ui primitives (button, card, badge…)

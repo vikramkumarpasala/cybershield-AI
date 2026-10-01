@@ -145,13 +145,20 @@ const WORDS = [
   "zephyr", "marble", "cinder", "lotus", "onyx", "prism", "vertex", "lagoon",
 ];
 
-export function generatePassphrase(words = 4): string {
+export interface PassphraseOptions {
+  numbers?: boolean;
+  symbols?: boolean;
+}
+
+export function generatePassphrase(words = 4, opts: PassphraseOptions = {}): string {
+  const { numbers = true, symbols = true } = opts;
   const pick = () => WORDS[Math.floor(Math.random() * WORDS.length)];
   const parts: string[] = [];
   for (let i = 0; i < words; i++) parts.push(pick());
-  const num = Math.floor(Math.random() * 90 + 10);
-  const sym = "!@#$%&*?"[Math.floor(Math.random() * 8)];
-  return `${parts.join("-")}${num}${sym}`;
+  let out = parts.join("-");
+  if (numbers) out += Math.floor(Math.random() * 90 + 10);
+  if (symbols) out += "!@#$%&*?"[Math.floor(Math.random() * 8)];
+  return out;
 }
 
 /* ---------------------------- account checklist ------------------------------ */
