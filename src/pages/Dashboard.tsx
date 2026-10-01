@@ -1,4 +1,5 @@
 import { AppShell, PageHeading } from "@/components/app/AppShell";
+import { SecurityCoach } from "@/components/app/SecurityCoach";
 import { StatCard, ScanLoadingPanel } from "@/components/app/ScanWidgets";
 import { AreaSpark, Donut } from "@/components/app/charts";
 import { RiskBadge } from "@/components/app/RiskBadge";
@@ -72,11 +73,12 @@ export default function Dashboard() {
   const loading = stats === undefined || myScans === undefined;
 
   const displayName = user?.name ?? user?.email ?? "Operator";
+  const firstName = displayName.split(/[\s@.]+/)[0];
 
   return (
     <AppShell>
       <PageHeading
-        title={`Welcome back, ${displayName.split(/[\s@.]+/)[0]}`}
+        title={`Welcome back, ${firstName}`}
         subtitle="Your phishing defense posture across URLs and messages."
       >
         <Button asChild className="h-9 rounded-xl shadow-soft">
@@ -263,6 +265,11 @@ export default function Dashboard() {
                 )}
               </CardContent>
             </Card>
+          </div>
+
+          {/* personalized security coach */}
+          <div className="mt-6">
+            <SecurityCoach userName={firstName} />
           </div>
 
           {/* system panel */}

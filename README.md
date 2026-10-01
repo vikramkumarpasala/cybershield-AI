@@ -13,7 +13,8 @@ CyberShield-AI/
 │   ├── index.css                 → Dark professional theme tokens (Tailwind v4 @theme)
 │   ├── pages/                    → One file per route
 │   │   ├── Landing.tsx           → Marketing page: hero, features, how-it-works, CTA
-│   │   ├── Dashboard.tsx         → Metrics (total/high/med/low), donut, activity, recent scans
+│   │   ├── Dashboard.tsx         → Metrics (total/high/med/low), donut, activity, recent scans,
+│   │   │                           Personalized Security Coach (habit quiz + defensive checklist)
 │   │   ├── UrlScanner.tsx        → URL input + explainable verdict panel
 │   │   ├── MessageScanner.tsx    → Message textarea + explainable verdict panel
 │   │   ├── Assistant.tsx         → CyberShield AI chat (structured analysis, quick actions, history)
@@ -27,7 +28,8 @@ CyberShield-AI/
 │   │   ├── app/                  → App-specific reusable pieces
 │   │   │   ├── AppShell.tsx      → Sidebar + navbar shell for all authed pages
 │   │   │   ├── RiskBadge.tsx     → Consistent risk-level badge (HIGH/MEDIUM/LOW/SAFE)
-   │   │   ├── charts.tsx         → AreaSpark + Donut (dark-theme SVG charts)
+│   │   │   ├── charts.tsx         → AreaSpark + Donut (dark-theme SVG charts)
+│   │   │   ├── SecurityCoach.tsx  → Personalized coach: habit quiz + defensive checklist
 │   │   │   └── ScanWidgets.tsx   → RiskGauge, StatCard, ScanResultCard, ScanLoadingPanel
 │   │   ├── RequireAuth.tsx       → Route guard (redirects to /auth?returnTo=…)
 │   │   └── ui/                   → shadcn/ui primitives (button, card, badge…)

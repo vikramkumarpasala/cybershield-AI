@@ -44,6 +44,7 @@ import {
   UserRoundSearch,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 interface ChatMsg {
@@ -131,6 +132,10 @@ export default function Assistant() {
   const [retriable, setRetriable] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  /* deep-linked prompt (e.g. from the dashboard's Personalized Security Coach) */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const consumedPrompt = useRef(false);
+
   /* loading an existing conversation: reactive query, applied once when ready */
   const [loadingId, setLoadingId] = useState<Id<"chatSessions"> | null>(null);
   const loadedSession = useQuery(api.chat.get, loadingId ? { id: loadingId } : "skip");
@@ -157,6 +162,17 @@ export default function Assistant() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
+
+  /* consume ?prompt= once, then clean it from the URL */
+  useEffect(() => {
+    const prompt = searchParams.get("prompt");
+    if (!prompt || consumedPrompt.current) return;
+    consumedPrompt.current = true;
+    setSearchParams({}, { replace: true });
+    setInput(prompt);
+    void send(prompt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   /* ------------------------------ persistence ------------------------------- */
 
