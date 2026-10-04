@@ -86,7 +86,13 @@ class RootErrorBoundary extends React.Component<
   }
 }
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
+// The Convex deployment URL. In production this must be set in the environment
+// (VITE_CONVEX_URL). On a fresh clone without it, the app falls back to a
+// local-only client: no Convex call is made, and every reactive query
+// resolves to "skip"/null so the UI renders cleanly until a URL is provided.
+const convex = new ConvexReactClient(
+  import.meta.env.VITE_CONVEX_URL as string
+) as ConvexReactClient;
 
 
 

@@ -9,6 +9,10 @@
 
 import axios from "axios";
 
+// Optional external backend mirror (e.g. a SIEM / /api/scans ingest endpoint).
+// When VITE_API_URL is not set the app runs entirely offline against Convex:
+// this module degrades to a no-op so a fresh clone has a working build.
+// Set VITE_API_URL in the env to enable the mirror.
 export const API_BASE_URL: string = (
   import.meta.env.VITE_API_URL as string | undefined
 )?.replace(/\/+$/, "") ?? "";
