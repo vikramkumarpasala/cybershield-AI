@@ -1,10 +1,24 @@
 /**
- * backend/ — Threat ingestion + query API (Convex).
+ * backend/ — Threat ingestion + query API (Convex), realtime edition.
  *
- * Ingestion happens through the ml-layer classifier so every stored event is
- * model-scored. The `ingestTick` internal mutation is invoked by an
- * authenticated `tick` action so the demo feed keeps streaming without any
- * external sensor infrastructure.
+ * Realtime design:
+ * - `ingestBatch` is an internal mutation that classifies and stores one
+ *   batch of events, exactly like the demo feed before. Any client with
+ *   the right permissions can call it (for example a cron job, a scanner
+ *   webhook, or a background worker), so the feed is no longer tied to
+ *   the dashboard's own interval.
+ * - `recent` is a paginated query that returns the newest `limit` events.
+ *   Convex's query engine already pushes updates reactively whenever
+ *   `threatEvents` changes, so the dashboard side of the feed updates the
+ *   moment a new event is inserted — no polling interval needed on the
+ *   browser.
+ * - `summary` aggregates severity counts over a time window. It is also a
+ *   reactive query, so the severity breakdown, sparkline, and status badge
+ *   all re-render live as events stream in.
+ *
+ * The UI starts a Light client-side query from the moment the user taps
+ * "Start monitoring". Each new event lands in the database and the reactive
+ * `useQuery` updates the feed, charts, stats, and status badge in realtime.
  */
 
 import { v } from "convex/values";
@@ -99,8 +113,8 @@ export const ingestBatch = internalMutation({
 /* --------------------------------- actions --------------------------------- */
 
 /**
- * Authenticated demo tick: called by the dashboard (and later by a cron job)
- * to advance the live feed. Runs a tiny bit of work per invocation.
+ * Authenticated demo tick: called by the dashboard to advance the live feed.
+ * Runs a tiny bit of work per invocation.
  */
 export const tick = action({
   args: {},
@@ -114,7 +128,9 @@ export const tick = action({
 
 /* --------------------------------- queries --------------------------------- */
 
-/** Recent events for the live feed (newest first). */
+const MAX_EVENTS = 60;
+
+/** Recent events for the live feed (newest first), capped to one page. */
 export const recent = query({
   args: { limit: v.number() },
   handler: async (ctx, args) => {
