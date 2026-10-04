@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery } from "convex/react";
 import {
+  Camera,
   ChevronDown,
   Link2,
   MessageSquareWarning,
@@ -180,7 +181,9 @@ export default function History() {
                   className="flex w-full items-center gap-3 p-4 text-left cursor-pointer"
                 >
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-scan">
-                    {s.type === "url" ? (
+                    {s.attachment ? (
+                      <Camera className="size-4.5 text-primary" />
+                    ) : s.type === "url" ? (
                       <Link2 className="size-4.5 text-primary" />
                     ) : (
                       <MessageSquareWarning className="size-4.5 text-warn" />
@@ -189,8 +192,9 @@ export default function History() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{truncate(s.input)}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {s.type === "url" ? "URL scan" : "Message scan"} · {fmtDateTime(s.ts)} ·{" "}
-                      {s.indicators.length} signal{s.indicators.length === 1 ? "" : "s"}
+                      {s.attachment ? "Photo scan" : s.type === "url" ? "URL scan" : "Message scan"} ·{" "}
+                      {fmtDateTime(s.ts)} · {s.indicators.length} signal
+                      {s.indicators.length === 1 ? "" : "s"}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
@@ -212,6 +216,11 @@ export default function History() {
                     <p className="whitespace-pre-wrap break-all rounded-xl border border-border bg-background p-3 text-xs leading-5 text-muted-foreground">
                       {s.input}
                     </p>
+                    {s.attachment && (
+                      <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <Camera className="size-3" /> Screenshot analyzed: {s.attachment}
+                      </p>
+                    )}
                     {s.indicators.length > 0 ? (
                       <ul className="mt-3 space-y-2">
                         {s.indicators.map((ind, i) => (

@@ -70,6 +70,7 @@ const schema = defineSchema(
           weight: v.number(),
         }),
       ),
+      attachment: v.optional(v.string()), // file name of an uploaded screenshot (photo scans)
       userId: v.optional(v.id("users")),
     })
       .index("by_ts", ["ts"])

@@ -17,7 +17,8 @@ CyberShield-AI/
 │   │   │                           Personalized Security Coach (habit quiz + defensive checklist),
 │   │   │                           Password Security Advisor (create / hygiene / MFA)
 │   │   ├── UrlScanner.tsx        → URL input + explainable verdict panel
-│   │   ├── MessageScanner.tsx    → Message textarea + explainable verdict panel
+│   │   ├── MessageScanner.tsx    → Message textarea + screenshot upload (AI-vision OCR) +
+│   │   │                           explainable verdict panel
 │   │   ├── Assistant.tsx         → CyberShield AI chat (structured analysis, quick actions, history)
 │   │   │   └── components/app/AnalysisCard.tsx → structured verdict UI (risk/indicators/actions)
 │   │   ├── History.tsx           → Per-user scan log with filters + expandable indicators
@@ -37,6 +38,7 @@ CyberShield-AI/
 │   │   └── ui/                   → shadcn/ui primitives (button, card, badge…)
 │   ├── lib/
 │   │   ├── scanner/engine.ts     → Phishing detection engine (scanUrl + scanMessage heuristics)
+│   │   ├── scanner/photo.ts      → Screenshot upload helpers (validate + browser-side compress)
 │   │   ├── security/guide.ts     → Password strength estimator, checklist, lessons, quiz
 │   │   ├── threat-engine/        → v1 network-threat classifier (demo SOC telemetry)
 │   │   ├── api.ts                → Axios layer (base URL from VITE_API_URL, optional mirror)
@@ -46,6 +48,8 @@ CyberShield-AI/
 │   │   ├── scans.ts              → record / listMine / recent / stats / clear mutations+queries
 │   │   ├── assistant.ts          → "use node" action → defensive system prompt, intent detection,
 │   │   │                           heuristic evidence, rate limit, OpenAI + local fallback
+│   │   ├── imageScan.ts          → "use node" action → reads screenshot text via OpenAI vision
+│   │   │                           (rate limited; honest built-in fallback when no key)
 │   │   ├── chat.ts               → chat session persistence (list/create/save/clear/delete)
 │   │   ├── threats.ts            → v1 demo threat feed (tick / ingest / recent / summary)
 │   │   └── users.ts              → currentUser (read-only)

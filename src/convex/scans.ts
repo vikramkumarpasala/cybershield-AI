@@ -20,7 +20,10 @@ const levelValidator = v.union(
 
 /* ------------------------------- mutations -------------------------------- */
 
-/** Record one completed scan (attributed to the signed-in user when present). */
+/**
+ * Record one completed scan (attributed to the signed-in user when present).
+ * `attachment` carries the uploaded screenshot's file name for photo scans.
+ */
 export const record = mutation({
   args: {
     type: v.union(v.literal("url"), v.literal("message")),
@@ -30,6 +33,7 @@ export const record = mutation({
     indicators: v.array(
       v.object({ label: v.string(), detail: v.string(), weight: v.number() }),
     ),
+    attachment: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -40,6 +44,7 @@ export const record = mutation({
       score: args.score,
       level: args.level,
       indicators: args.indicators,
+      ...(args.attachment ? { attachment: args.attachment.slice(0, 200) } : {}),
       ...(userId !== null ? { userId } : {}),
     };
     return await ctx.db.insert("scans", doc);
