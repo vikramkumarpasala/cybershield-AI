@@ -17,7 +17,9 @@ const messageValidator = v.object({
   role: v.union(v.literal("user"), v.literal("assistant")),
   content: v.string(),
   ts: v.number(),
-  source: v.optional(v.union(v.literal("openai"), v.literal("local"))),
+  source: v.optional(
+    v.union(v.literal("gemini"), v.literal("openai"), v.literal("local")),
+  ),
   analysis: v.optional(
     v.object({
       riskLevel: v.union(

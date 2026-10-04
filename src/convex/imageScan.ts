@@ -4,23 +4,24 @@
  * backend/ — screenshot text reader (Convex node action).
  *
  * The Message Scanner accepts a photo/screenshot of a suspicious message.
- * This action sends the client-compressed image to OpenAI vision (gpt-4o-mini),
- * which returns the visible message text plus a few observed signals. The
- * extracted text is then scored by the SAME heuristic engine used for pasted
- * messages (on the client) — the model never produces the risk score itself.
+ * This action sends the client-compressed image to Google Gemini vision
+ * (gemini-3.8-flash), which returns the visible message text plus a few
+ * observed signals. The extracted text is then scored by the SAME heuristic
+ * engine used for pasted messages (on the client) — the model never produces
+ * the risk score itself.
  *
- * When OPENAI_API_KEY is absent or the call fails, we return source "local"
+ * When GEMINI_API_KEY is absent or the call fails, we return source "local"
  * with an empty extraction and an honest instruction; no OCR result is ever
  * fabricated.
  *
- * Response: { source: "openai" | "local", extractedText, signals }
+ * Response: { source: "gemini" | "local", extractedText, signals }
  */
 
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = "gemini-3.8-flash";
 const RATE_LIMIT = 12; // photo reads per window per user
 const RATE_WINDOW_MS = 60_000;
 /** Node actions accept arguments up to 5 MiB; keep headroom for JSON overhead. */
@@ -29,7 +30,7 @@ const MAX_IMAGE_CHARS = 4_000_000;
 const PASTE_TAIL = "Paste the message text below and scan it normally.";
 
 const LOCAL_FALLBACK_SIGNAL =
-  `AI vision is not enabled — add an OPENAI_API_KEY in the Keys/API keys tab to read screenshot text automatically, or ${PASTE_TAIL}`;
+  `AI vision is not enabled — add a GEMINI_API_KEY in the Keys/API keys tab to read screenshot text automatically, or ${PASTE_TAIL}`;
 
 /**
  * Actionable fallback text for a failed vision call. Only HTTP status codes
@@ -38,10 +39,10 @@ const LOCAL_FALLBACK_SIGNAL =
  */
 function visionFailureSignal(status: string): string {
   if (status === "429") {
-    return `AI vision was rate-limited or the OpenAI account is out of credits (HTTP 429) — add credits in the OpenAI billing page. ${PASTE_TAIL}`;
+    return `AI vision was rate-limited or the Gemini key is out of quota (HTTP 429) — check quota and billing in Google AI Studio. ${PASTE_TAIL}`;
   }
-  if (status === "401" || status === "403") {
-    return `The configured OPENAI_API_KEY was rejected (HTTP ${status}) — update it in the Keys/API keys tab. ${PASTE_TAIL}`;
+  if (status === "400" || status === "401" || status === "403") {
+    return `The configured GEMINI_API_KEY was rejected (HTTP ${status}) — update it in the Keys/API keys tab. ${PASTE_TAIL}`;
   }
   if (status) {
     return `AI vision could not process the screenshot (HTTP ${status}). ${PASTE_TAIL}`;
@@ -101,38 +102,42 @@ async function callVision(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30_000);
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: VISION_PROMPT }] },
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: `Screenshot file: ${fileName}` },
+                { inline_data: { mime_type: mimeType, data: base64 } },
+              ],
+            },
+          ],
+          generationConfig: { temperature: 0, maxOutputTokens: 2048 },
+        }),
+        signal: controller.signal,
       },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0,
-        max_tokens: 900,
-        messages: [
-          { role: "system", content: VISION_PROMPT },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: `Screenshot file: ${fileName}` },
-              { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}` } },
-            ],
-          },
-        ],
-      }),
-      signal: controller.signal,
-    });
+    );
 
     if (!res.ok) {
       // Read status only; don't log body (may include account context).
-      throw new Error(`OpenAI responded ${res.status}`);
+      throw new Error(`Gemini responded ${res.status}`);
     }
     const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
-    const reply = data.choices?.[0]?.message?.content?.trim();
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim();
     if (!reply) throw new Error("Empty completion");
     return reply;
   } finally {
@@ -179,7 +184,7 @@ export const readPhoto = action({
       throw new Error("PHOTO_TOO_LARGE");
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (apiKey) {
       try {
         const raw = await callVision(
@@ -190,7 +195,7 @@ export const readPhoto = action({
         );
         const { signals, extractedText } = parseVision(raw);
         return {
-          source: "openai" as const,
+          source: "gemini" as const,
           extractedText,
           signals:
             signals.length > 0
@@ -202,7 +207,7 @@ export const readPhoto = action({
         // (they may contain env/account context).
         console.warn("[imageScan] vision call failed, using built-in fallback");
         const status =
-          err instanceof Error ? (err.message.match(/OpenAI responded (\d{3})/)?.[1] ?? "") : "";
+          err instanceof Error ? (err.message.match(/Gemini responded (\d{3})/)?.[1] ?? "") : "";
         return {
           source: "local" as const,
           extractedText: "",

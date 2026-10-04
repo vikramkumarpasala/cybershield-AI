@@ -9,14 +9,14 @@
  *     uncertainty, redirects off-topic questions).
  *  2. Client-side heuristic pre-analysis of the user's message (URL checks +
  *     phishing/scam indicators) that is injected as evidence for the model AND
- *     used directly for the built-in fallback when OPENAI_API_KEY is absent
+ *     used directly for the built-in fallback when GEMINI_API_KEY is absent
  *     or the API fails. Heuristic results are always labeled as heuristics —
  *     threat-intelligence results are never fabricated.
- *  3. Per-user rate limiting (token bucket) to protect the OpenAI budget.
+ *  3. Per-user rate limiting (token bucket) to protect the Gemini quota.
  *  4. Conversation memory is limited to the messages the client sends
  *     (current conversation only).
  *
- * Response: { reply, source: "openai" | "local", analysis? }
+ * Response: { reply, source: "gemini" | "local", analysis? }
  * `analysis` is a structured verdict object the UI renders with dedicated
  * components (risk level, threat type, why, indicators, actions, confidence).
  */
@@ -27,7 +27,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { scanMessage, scanUrl, extractUrls, hostOf } from "../lib/scanner/engine";
 import type { ScanResult } from "../lib/scanner/engine";
 
-const MODEL = "gpt-4o-mini";
+const MODEL = "gemini-3.8-flash";
 const MAX_HISTORY = 12;
 const RATE_LIMIT = 20; // requests per window per user
 const RATE_WINDOW_MS = 60_000;
@@ -383,7 +383,7 @@ export const ask = action({
       ? `${question}\n\n${evidenceBlock(evidence)}`
       : question;
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (apiKey) {
       try {
         const prompt = [
@@ -407,13 +407,13 @@ export const ask = action({
           `Confidence: <LOW|MEDIUM|HIGH>`,
         ].join("\n");
 
-        const raw = await callOpenAI(apiKey, [
+        const raw = await callGemini(apiKey, [
           ...history.slice(0, -1),
           { role: "user" as const, content: userContent },
         ], prompt);
 
         const { reply, analysis } = parseAnalysis(raw);
-        return { reply, source: "openai" as const, analysis };
+        return { reply, source: "gemini" as const, analysis };
       } catch (err) {
         if (err instanceof Error && err.message === "RATE_LIMITED") throw err;
         // Don't log raw error details (may contain env/account context)
@@ -426,9 +426,9 @@ export const ask = action({
   },
 });
 
-/* ------------------------------- OpenAI call --------------------------------- */
+/* ------------------------------- Gemini call --------------------------------- */
 
-async function callOpenAI(
+async function callGemini(
   apiKey: string,
   history: { role: "user" | "assistant"; content: string }[],
   systemPrompt: string,
@@ -436,30 +436,38 @@ async function callOpenAI(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25_000);
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: history.map((m) => ({
+            role: m.role === "user" ? "user" : "model",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
+        }),
+        signal: controller.signal,
       },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: "system", content: systemPrompt }, ...history],
-        temperature: 0.3,
-        max_tokens: 700,
-      }),
-      signal: controller.signal,
-    });
+    );
 
     if (!res.ok) {
       // Read body only for status; don't log contents (may include account info)
-      throw new Error(`OpenAI responded ${res.status}`);
+      throw new Error(`Gemini responded ${res.status}`);
     }
 
     const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
     };
-    const reply = data.choices?.[0]?.message?.content?.trim();
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text ?? "")
+      .join("")
+      .trim();
     if (!reply) throw new Error("Empty completion");
     return reply;
   } finally {

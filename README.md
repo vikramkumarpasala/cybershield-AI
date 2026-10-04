@@ -47,8 +47,8 @@ CyberShield-AI/
 │   │   ├── schema.ts             → Tables: users, threatEvents, scans, chatSessions
 │   │   ├── scans.ts              → record / listMine / recent / stats / clear mutations+queries
 │   │   ├── assistant.ts          → "use node" action → defensive system prompt, intent detection,
-│   │   │                           heuristic evidence, rate limit, OpenAI + local fallback
-│   │   ├── imageScan.ts          → "use node" action → reads screenshot text via OpenAI vision
+│   │   │                           heuristic evidence, rate limit, Gemini + local fallback
+│   │   ├── imageScan.ts          → "use node" action → reads screenshot text via Gemini vision
 │   │   │                           (rate limited; honest built-in fallback when no key)
 │   │   ├── chat.ts               → chat session persistence (list/create/save/clear/delete)
 │   │   ├── threats.ts            → v1 demo threat feed (tick / ingest / recent / summary)
@@ -64,7 +64,7 @@ user input → ml: scanUrl()/scanMessage() → backend: scans.record → databas
                                                   │
                                   frontend: reactive queries ← dashboard / history
 
-assistant chat → backend: assistant.ask ("use node") → OpenAI API (gpt-4o-mini)
+assistant chat → backend: assistant.ask ("use node") → Gemini API (gemini-3.8-flash)
                                     └─ fallback → built-in rule-based advisor
 ```
 
@@ -73,7 +73,7 @@ assistant chat → backend: assistant.ask ("use node") → OpenAI API (gpt-4o-mi
 2. The dashboard aggregates via `api.scans.stats` and `api.scans.recent`; Convex
    pushes updates reactively.
 3. Assistant messages go through the `assistant.ask` Convex action, which calls
-   OpenAI Chat Completions with `process.env.OPENAI_API_KEY`. If the key is
+   the Google Gemini generateContent API with `process.env.GEMINI_API_KEY`. If the key is
    missing or the API errors, it falls back to a built-in rule-based expert and
    the UI labels the answer source honestly.
 4. `src/lib/api.ts` provides the Axios layer; if `VITE_API_URL` is set, every
@@ -86,7 +86,7 @@ assistant chat → backend: assistant.ask ("use node") → OpenAI API (gpt-4o-mi
 |----------|-----------------------------------|--------------|
 | frontend | `src/pages/*` + `src/components/app/*` | Landing, Dashboard, URL/Message scanners, Assistant chat, History |
 | ml       | `src/lib/scanner/engine.ts`       | 40+ weighted phishing heuristics → 0–100 score, level, indicators, recommendation |
-| backend  | `src/convex/scans.ts`, `src/convex/assistant.ts` | Scan persistence + aggregates; OpenAI-backed assistant action |
+| backend  | `src/convex/scans.ts`, `src/convex/assistant.ts` | Scan persistence + aggregates; Gemini-backed assistant action |
 | http     | `src/lib/api.ts`                  | Axios client; optional external SIEM mirror via `VITE_API_URL` |
 | database | `src/convex/schema.ts` (`scans`)  | Scan store with `by_ts` and `by_user_ts` indexes |
 | legacy   | `src/convex/threats.ts` + `src/lib/threat-engine/` | v1 demo SOC telemetry feed (kept for the live-feed layer) |
@@ -94,8 +94,9 @@ assistant chat → backend: assistant.ask ("use node") → OpenAI API (gpt-4o-mi
 ## Notes
 
 - Risk thresholds: HIGH ≥ 65, MEDIUM ≥ 40, LOW ≥ 18, else SAFE.
-- AI model: `gpt-4o-mini` via the `assistant.ask` action; set `OPENAI_API_KEY` in
-  the project environment (Keys / API keys). The app works without it via the
+- AI model: `gemini-3.8-flash` (Google Gemini) via the `assistant.ask` and
+  `imageScan.readPhoto` actions; set `GEMINI_API_KEY` in the project environment
+  (Keys / API keys). The app works without it via the
   built-in advisor fallback.
 - No secret is ever written to source files; the frontend reads no keys at all.
 

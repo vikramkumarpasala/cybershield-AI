@@ -51,7 +51,7 @@ interface ChatMsg {
   role: "user" | "assistant";
   content: string;
   ts: number;
-  source?: "openai" | "local";
+  source?: "gemini" | "openai" | "local";
   analysis?: SecurityAnalysis;
 }
 
@@ -198,7 +198,7 @@ export default function Assistant() {
     role: "user" | "assistant";
     content: string;
     ts: number;
-    source?: "openai" | "local";
+    source?: "gemini" | "openai" | "local";
     analysis?: SecurityAnalysis;
   };
 
@@ -488,12 +488,12 @@ export default function Assistant() {
                           variant="outline"
                           className={
                             "rounded-full px-2 py-0 text-[9px] font-semibold " +
-                            (m.source === "openai"
+                            (m.source !== "local"
                               ? "border-ok/25 bg-ok/10 text-ok"
                               : "border-border bg-muted text-muted-foreground")
                           }
                         >
-                          {m.source === "openai" ? "OpenAI-powered" : "Built-in advisor"}
+                          {m.source !== "local" ? "Gemini-powered" : "Built-in advisor"}
                         </Badge>
                       )}
                     </div>

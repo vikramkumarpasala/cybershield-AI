@@ -53,7 +53,7 @@ const CHECKS = [
 
 /** What the screenshot reader saw (or why it could not read the photo). */
 interface PhotoNote {
-  source: "openai" | "local";
+  source: "gemini" | "openai" | "local";
   signals: string[];
 }
 
@@ -402,11 +402,11 @@ export default function MessageScanner() {
             <div className="rounded-2xl border border-border bg-scan p-4">
               <p className="flex items-center gap-2 text-xs font-semibold">
                 <Camera className="size-3.5 text-primary" />
-                {photoNote.source === "openai"
+                {photoNote.source !== "local"
                   ? "Screenshot reader"
                   : "Screenshot reader unavailable"}
                 <span className="ml-auto font-normal text-muted-foreground">
-                  {photoNote.source === "openai" ? "OpenAI-powered" : "Built-in"}
+                  {photoNote.source !== "local" ? "Gemini-powered" : "Built-in"}
                 </span>
               </p>
               <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
