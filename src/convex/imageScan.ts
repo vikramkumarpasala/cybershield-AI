@@ -26,8 +26,28 @@ const RATE_WINDOW_MS = 60_000;
 /** Node actions accept arguments up to 5 MiB; keep headroom for JSON overhead. */
 const MAX_IMAGE_CHARS = 4_000_000;
 
+const PASTE_TAIL = "Paste the message text below and scan it normally.";
+
 const LOCAL_FALLBACK_SIGNAL =
-  "AI vision is not enabled — add an OPENAI_API_KEY in the Keys/API keys tab to read screenshot text automatically, or paste the message text below and scan it normally.";
+  `AI vision is not enabled — add an OPENAI_API_KEY in the Keys/API keys tab to read screenshot text automatically, or ${PASTE_TAIL}`;
+
+/**
+ * Actionable fallback text for a failed vision call. Only HTTP status codes
+ * extracted from our own error messages are surfaced — never response bodies
+ * or raw error details.
+ */
+function visionFailureSignal(status: string): string {
+  if (status === "429") {
+    return `AI vision was rate-limited or the OpenAI account is out of credits (HTTP 429) — add credits in the OpenAI billing page. ${PASTE_TAIL}`;
+  }
+  if (status === "401" || status === "403") {
+    return `The configured OPENAI_API_KEY was rejected (HTTP ${status}) — update it in the Keys/API keys tab. ${PASTE_TAIL}`;
+  }
+  if (status) {
+    return `AI vision could not process the screenshot (HTTP ${status}). ${PASTE_TAIL}`;
+  }
+  return `AI vision could not reach the AI service right now. ${PASTE_TAIL}`;
+}
 
 /* -------------------------------- rate limit -------------------------------- */
 
@@ -177,9 +197,17 @@ export const readPhoto = action({
               ? signals
               : ["Transcribed the visible message text from the screenshot."],
         };
-      } catch {
-        // Don't log raw error details (may contain env/account context).
+      } catch (err) {
+        // Log/report status codes only — never raw error details or bodies
+        // (they may contain env/account context).
         console.warn("[imageScan] vision call failed, using built-in fallback");
+        const status =
+          err instanceof Error ? (err.message.match(/OpenAI responded (\d{3})/)?.[1] ?? "") : "";
+        return {
+          source: "local" as const,
+          extractedText: "",
+          signals: [visionFailureSignal(status)],
+        };
       }
     }
 
