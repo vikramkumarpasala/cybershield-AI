@@ -15,6 +15,7 @@
 export type LocalStatus = "local" | "pending" | "synced" | "err";
 
 export interface LocalEvent {
+  id: string;
   ts: number;
   type: string;
   source: string;
@@ -30,7 +31,7 @@ export interface LocalEvent {
 const DB_NAME = "cybershield-offline-threatening";
 const STORE = "threatEvents";
 
-interface IDBStore {
+export interface IDBStore {
   get(id: string): Promise<LocalEvent | undefined>;
   set(event: LocalEvent): Promise<void>;
   del(id: string): Promise<void>;
@@ -62,17 +63,19 @@ function open(): IDBStore {
   return store;
 }
 
-/** Deterministic local key: attackerHost/source/rule/ts-cluster. */
-function eventKey(e: Pick<LocalEvent, "attackerHost" | "source" | "rule" | "ts">): string {
-  const a = e.attackerHost ?? "localhost";
-  const cluster = Math.floor(e.ts / 60_000).toString();
-  return `${a}|${e.source}|${e.rule}|${cluster}`;
+function getStore(): IDBStore {
+  if (!store) throw new Error("local store is not initialized");
+  return store;
 }
 
 class IdbStore implements IDBStore {
-  constructor(private req: IDBRequest<IDBDatabase>) {}
+  private req: IDBRequest<IDBDatabase>;
 
-  private tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => T): Promise<T> {
+  constructor(req: IDBRequest<IDBDatabase>) {
+    this.req = req;
+  }
+
+  private run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => T): Promise<T> {
     return new Promise((resolve, reject) => {
       const t = this.req.result.transaction(STORE, mode);
       const s = t.objectStore(STORE);
@@ -87,98 +90,111 @@ class IdbStore implements IDBStore {
   }
 
   async get(id: string): Promise<LocalEvent | undefined> {
-    return this.tx("readonly", (s) => {
+    return this.run("readonly", (s) => {
       const r = s.get(id);
       return r.result as LocalEvent | undefined;
     });
   }
 
   async set(event: LocalEvent): Promise<void> {
-    await this.tx("readwrite", (s) => {
+    await this.run("readwrite", (s) => {
       s.put(event);
     });
   }
 
   async del(id: string): Promise<void> {
-    await this.tx("readwrite", (s) => {
+    await this.run("readwrite", (s) => {
       s.delete(id);
     });
   }
 
   async getByKey(key: string, value: string | number): Promise<LocalEvent | undefined> {
-    return this.tx("readonly", (s) => {
-      const r = s.index("by_key").get([`${key}`.slice(1), value]);
+    return this.run("readonly", (s) => {
+      const idx = s.index("by_key");
+      const r = idx.get(value as IDBValidKey);
       return r.result as LocalEvent | undefined;
     });
   }
 
   async queryByKey(key: string, value: string | number): Promise<LocalEvent[]> {
-    return this.tx("readonly", (s) => {
+    return this.run("readonly", (s) => {
       const idx = s.index("by_key");
-      const r = idx.getAll([`${key}`.slice(1), value]);
+      const r = idx.getAll(value as IDBValidKey);
       return r.result as LocalEvent[];
     });
   }
 
   async queryByKeyRange(key: string, value: string, limit: number): Promise<LocalEvent[]> {
-    return this.tx("readonly", (s) => {
+    return this.run("readonly", (s) => {
       const idx = s.index("by_key");
-      const r = idx.openCursor({
-        key: [`#${key}`.slice(1), value],
-        direction: "prev",
-      });
-      const out: LocalEvent[] = [];
-      let i = 0;
-      const step = () => {
-        if (i >= limit) return;
-        if (!r || r.error) return;
-        if (r.primaryKey !== i) {
-          r.continue();
-          setTimeout(step, 0);
-          return;
-        }
-        out.push(r.value);
-        i++;
-        r.continue();
-        setTimeout(step, 0);
-      };
-      setTimeout(step, 0);
-      return out;
+      const r = idx.getAll(value as IDBValidKey);
+      return (r.result as LocalEvent[]).slice(0, limit);
     });
   }
 
   async list(): Promise<LocalEvent[]> {
-    return this.tx("readonly", (s) => {
-      const r = s.index("by_ts").openCursor(null, "prev");
-      const out: LocalEvent[] = [];
-      let c: IDBCursorWithValue | null = r;
-      while (c) {
-        out.push(c.value);
-        c = c.continue();
-      }
-      return out;
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          const s = db.createObjectStore(STORE, { keyPath: "id" });
+          s.createIndex("by_ts", "ts", { unique: false });
+          s.createIndex("by_status", "status", { unique: false });
+          s.createIndex("by_type", "type", { unique: false });
+          s.createIndex("by_severity", "severity", { unique: false });
+          s.createIndex("by_source", "source", { unique: false });
+          s.createIndex("by_key", "key", { unique: false });
+        }
+      };
+      req.onsuccess = () => {
+        const db = req.result;
+        const t = db.transaction(STORE, "readonly");
+        const s = t.objectStore(STORE);
+        const curReq = s.index("by_ts").openCursor(null, "prev");
+        const out: LocalEvent[] = [];
+        let cursor: IDBCursorWithValue | null = curReq.result;
+        curReq.onsuccess = () => {
+          if (cursor) {
+            out.push(cursor.value);
+            cursor.continue();
+          } else {
+            t.oncomplete = () => resolve(out);
+          }
+        };
+        curReq.onerror = () => reject(curReq.error);
+      };
+      req.onerror = () => reject(req.error);
     });
   }
 
   async count(): Promise<number> {
-    return this.tx("readonly", (s) => s.count());
+    return this.run("readonly", (s) => {
+      const r = s.count();
+      return r.result as number;
+    });
   }
 }
 
-export const store = open();
+/** Deterministic local key: attackerHost/source/rule/ts-cluster. */
+function eventKey(e: Pick<LocalEvent, "attackerHost" | "source" | "rule" | "ts">): string {
+  const a = e.attackerHost ?? "localhost";
+  const cluster = Math.floor(e.ts / 60_000).toString();
+  return `${a}|${e.source}|${e.rule}|${cluster}`;
+}
 
 /** Push a locally produced threat event to the local store (dedupe by key). */
 export async function insertLocalEvent(
   event: Omit<LocalEvent, "status">,
 ): Promise<LocalEvent> {
-  const id = eventKey(event as LocalEvent) + "_local";
-  const existing = await store.getByKey(
+  const id = eventKey(event) + "_local";
+  const existing = await getStore().getByKey(
     "by_key",
     `${event.attackerHost ?? "localhost"}|${event.source}|${event.rule}|${Math.floor(event.ts / 60_000)}`,
   );
   if (existing) return existing;
   const doc: LocalEvent = { ...event, status: "local", id };
-  await store.set(doc);
+  await getStore().set(doc);
   return doc;
 }
 
@@ -188,13 +204,16 @@ export async function upsertLocalEvents(
 ): Promise<LocalEvent[]> {
   const out: LocalEvent[] = [];
   for (const e of events) {
-    const existing = await store.getByKey(
+    const existing = await getStore().getByKey(
       "by_key",
       `${e.attackerHost ?? "localhost"}|${e.source}|${e.rule}|${Math.floor(e.ts / 60_000)}`,
     );
-    if (existing) { out.push(existing); continue; }
+    if (existing) {
+      out.push(existing);
+      continue;
+    }
     const doc: LocalEvent = { ...e, status: "local", id: eventKey(e) + "_local" };
-    await store.set(doc);
+    await getStore().set(doc);
     out.push(doc);
   }
   return out;
@@ -209,22 +228,22 @@ export async function ingestFromLocalToBackend(
 
 /** Update the sync status of a locally stored event. */
 export async function markLocalEventSynced(id: string): Promise<void> {
-  const doc = await store.get(id);
+  const doc = await getStore().get(id);
   if (!doc) return;
   doc.status = "synced";
-  await store.set(doc);
+  await getStore().set(doc);
 }
 
 export async function markLocalEventErr(id: string): Promise<void> {
-  const doc = await store.get(id);
+  const doc = await getStore().get(id);
   if (!doc) return;
   doc.status = "err";
-  await store.set(doc);
+  await getStore().set(doc);
 }
 
 /** Read events with a local status (default: "local" or "pending"). */
 export async function eventsByStatus(status: LocalStatus, limit = 200): Promise<LocalEvent[]> {
-  const all = await store.list();
+  const all = await getStore().list();
   return all
     .filter((e) => e.status === status || (status === "local" && e.status === "pending"))
     .sort((a, b) => b.ts - a.ts)
@@ -233,10 +252,8 @@ export async function eventsByStatus(status: LocalStatus, limit = 200): Promise<
 
 /** Read the most recent events for the offline dashboard (severity + counts). */
 export async function eventsRecent(limit = 60): Promise<LocalEvent[]> {
-  const all = await store.list();
-  return all
-    .sort((a, b) => b.ts - a.ts)
-    .slice(0, limit);
+  const all = await getStore().list();
+  return all.sort((a, b) => b.ts - a.ts).slice(0, limit);
 }
 
 export async function severityCounts(events: LocalEvent[]): Promise<Record<string, number>> {
@@ -247,28 +264,28 @@ export async function severityCounts(events: LocalEvent[]): Promise<Record<strin
 
 /** Mark a locally produced event as synced after a successful push. */
 export async function markSynced(id: string): Promise<void> {
-  const doc = await store.get(id);
+  const doc = await getStore().get(id);
   if (!doc) return;
   doc.status = "synced";
-  await store.set(doc);
+  await getStore().set(doc);
 }
 
 /** Clean up events that have been marked synced/err after a successful sync pass. */
 export async function compactLocalStore(): Promise<number> {
-  const all = await store.list();
+  const all = await getStore().list();
   let removed = 0;
   for (const e of all) {
-    if (e.status === "synced" || e.status === "err") { removed++; }
+    if (e.status === "synced" || e.status === "err") removed++;
   }
   return removed;
 }
 
 export async function countLocalEvents(): Promise<number> {
-  return store.count();
+  return getStore().count();
 }
 
 export async function countPendingEvents(): Promise<number> {
-  const all = await store.list();
+  const all = await getStore().list();
   return all.filter((e) => e.status === "local" || e.status === "pending").length;
 }
 
@@ -280,42 +297,52 @@ interface MemEvent extends LocalEvent {}
 
 const memoryStore = new Map<string, MemEvent>();
 
-function memGet(id: string): MemEvent | undefined {
-  return memoryStore.get(id);
+function memGet(id: string): Promise<MemEvent | undefined> {
+  return Promise.resolve(memoryStore.get(id));
 }
 
-function memSet(event: MemEvent): void {
+function memSet(event: MemEvent): Promise<void> {
   memoryStore.set(event.id, event);
+  return Promise.resolve();
 }
 
-function memDel(id: string): void {
+function memDel(id: string): Promise<void> {
   memoryStore.delete(id);
+  return Promise.resolve();
 }
 
-function memGetByKey(key: string, value: string | number): MemEvent | undefined {
+function memGetByKey(key: string, value: string | number): Promise<MemEvent | undefined> {
   if (key === "by_key") {
-    return [...memoryStore.values()].find(
-      (e) => `${e.attackerHost ?? "localhost"}|${e.source}|${e.rule}|${Math.floor(e.ts / 60_000)}` === value,
+    return Promise.resolve(
+      [...memoryStore.values()].find(
+        (e) =>
+          `${e.attackerHost ?? "localhost"}|${e.source}|${e.rule}|${Math.floor(e.ts / 60_000)}` ===
+          value,
+      ),
     );
   }
-  return undefined;
+  return Promise.resolve(undefined);
 }
 
-function memQueryByKey(key: string, value: string | number): MemEvent[] {
+function memQueryByKey(key: string, value: string | number): Promise<MemEvent[]> {
   if (key === "by_key") {
-    return [...memoryStore.values()].filter(
-      (e) => `${e.attackerHost ?? "localhost"}|${e.source}|${e.rule}|${Math.floor(e.ts / 60_000)}` === value,
+    return Promise.resolve(
+      [...memoryStore.values()].filter(
+        (e) =>
+          `${e.attackerHost ?? "localhost"}|${e.source}|${e.rule}|${Math.floor(e.ts / 60_000)}` ===
+          value,
+      ),
     );
   }
-  return [];
+  return Promise.resolve([]);
 }
 
-function memList(): MemEvent[] {
-  return [...memoryStore.values()].sort((a, b) => b.ts - a.ts);
+function memList(): Promise<MemEvent[]> {
+  return Promise.resolve([...memoryStore.values()].sort((a, b) => b.ts - a.ts));
 }
 
-function memCount(): number {
-  return memoryStore.size;
+function memCount(): Promise<number> {
+  return Promise.resolve(memoryStore.size);
 }
 
 export const memStore: IDBStore = {
@@ -343,7 +370,3 @@ export function useIndexedDBStore(): void {
 export function resetMemoryStore(): void {
   memoryStore.clear();
 }
-
-export type { LocalEvent };
-
-export { };

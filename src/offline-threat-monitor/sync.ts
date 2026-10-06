@@ -64,6 +64,4 @@ export const api = {
   },
 };
 
-export type { SyncResult };
 
-export { };

@@ -84,8 +84,16 @@ export function subscribeOnline(callback: (offline: boolean) => void): () => voi
 
 /** Network information API (effectiveType / downlink). */
 export function connectionInfo(): { effectiveType?: string; downlink?: number; rtt?: number } {
-  if (typeof navigator === "undefined" || !navigator.connection) return {};
-  const c = navigator.connection;
+  if (typeof navigator === "undefined") return {};
+  const nav = navigator as Navigator & {
+    connection?: {
+      effectiveType?: string;
+      downlink?: number;
+      rtt?: number;
+    };
+  };
+  if (!nav.connection) return {};
+  const c = nav.connection;
   return { effectiveType: c.effectiveType, downlink: c.downlink, rtt: c.rtt };
 }
 
@@ -140,7 +148,7 @@ export function setFakeWindow(w: FakeWindow): void {
 export function setFakeOnline(offline: boolean): void {
   if (!fakeWindow) return;
   fakeWindow.navigator.onLine = offline;
-  const evt = new Event(offline ? "offline" : "online") as any;
+  const evt = new Event(offline ? "offline" : "online") as unknown as Event;
   fakeWindow.addEventListener(offline ? "offline" : "online", () => {});
   for (const fn of syncQueue) fn();
 }
@@ -159,5 +167,3 @@ export function simulateSwitch(offline: boolean, cb: () => void): void {
 }
 
 export type { FakeWindow };
-
-export { };
