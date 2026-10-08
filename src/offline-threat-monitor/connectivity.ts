@@ -161,11 +161,14 @@ export function clearFakeWindow(): void {
 
 /** Runtime check helper used by tests to simulate a switch and verify the
  * reconnect trigger fired. */
-export function simulateSwitch(offline: boolean, cb: () => void): void {
-  setFakeOnline(offline);
+export function simulateSwitch(onLine: boolean, cb: () => void): void {
+  // Simulate a network state change and run the provided callback (e.g. a
+  // connector's effect) so the reconnect/trigger logic is reachable in tests.
+  setFakeOnline(onLine);
   if (fakeWindow && typeof window !== "undefined") {
-    window.dispatchEvent(new Event(offline ? "offline" : "online"));
+    window.dispatchEvent(new Event(onLine ? "online" : "offline"));
   }
+  cb();
 }
 
 export type { FakeWindow };

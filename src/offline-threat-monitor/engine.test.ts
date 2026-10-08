@@ -9,9 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-
-import {
-  detect,
+import type { LocalStatus } from "./store";import { detect,
   scoreEvent,
   severityOf,
   summary,
@@ -96,19 +94,27 @@ describe("engine: deterministic scoring", () => {
   });
 
   it("flags repeated authentication failures", () => {
-    const base: AuthEvent = {
+    const base: AuthEvent & { ts: number } = {
       type: "AUTH",
       action: "FAIL",
       user: "Administrator",
       host: "edge-gw-01",
+      ts: Date.now(),
     };
     // Reset buckets so the test is deterministic.
     resetAuthState();
+    const runner = (base: AuthEvent, extraTs: number): AuthEvent & { ts: number } => ({
+      type: base.type,
+      action: base.action,
+      user: base.user,
+      host: base.host,
+      sourceIP: base.sourceIP,
+      ts: extraTs,
+    });
     for (let i = 0; i < 5; i++) {
-      expect(scoreEvent({ ...base, ts: Date.now() + i * 1000 })).toBeGreaterThanOrEqual(30);
+      expect(scoreEvent(runner(base, Date.now() + i * 1000))).toBeGreaterThanOrEqual(30);
     }
-    const finalScore = scoreEvent({ ...base, ts: Date.now() + 60000 });
-    expect(finalScore).toBeGreaterThanOrEqual(30);
+    expect(scoreEvent(runner(base, Date.now() + 60000))).toBeGreaterThanOrEqual(30);
   });
 });
 
@@ -153,6 +159,7 @@ describe("store: dedupe by key + status", () => {
       severity: "CRITICAL" as const,
       rule: "RULE_EXEC",
       attackerHost: "edge-gw-01",
+      id: "test-inserted-1",
     };
     const inserted = await insertLocalEvent(e);
     expect(inserted.status).toBe("local");
@@ -171,6 +178,7 @@ describe("store: dedupe by key + status", () => {
       severity: "CRITICAL" as const,
       rule: "RULE_EXEC",
       attackerHost: "edge-gw-01",
+      id: "test-dupe-1",
     };
     const first = await insertLocalEvent(e);
     const second = await insertLocalEvent(e);
@@ -187,6 +195,7 @@ describe("store: dedupe by key + status", () => {
       severity: "MEDIUM" as const,
       rule: "RULE_PROBE",
       attackerHost: "edge-gw-01",
+      id: "test-pending-1",
     };
     const inserted = await insertLocalEvent(e);
     await markSynced(inserted.id);
@@ -205,6 +214,7 @@ describe("store: dedupe by key + status", () => {
       severity: "LOW" as const,
       rule: "RULE_PROBE",
       attackerHost: "edge-gw-01",
+      id: "test-old-1",
     };
     const e2 = {
       ts: now,
@@ -215,6 +225,7 @@ describe("store: dedupe by key + status", () => {
       severity: "HIGH" as const,
       rule: "RULE_AUTH",
       attackerHost: "edge-gw-01",
+      id: "test-new-1",
     };
     await insertLocalEvent(e1);
     const inserted = await insertLocalEvent(e2);
@@ -225,9 +236,9 @@ describe("store: dedupe by key + status", () => {
 
   it("severityCounts tallies severities", async () => {
     const events = [
-      { ts: 1, type: "P", source: "s", description: "d", score: 10, severity: "LOW" as const, rule: "r" },
-      { ts: 2, type: "P", source: "s", description: "d", score: 90, severity: "CRITICAL" as const, rule: "r" },
-    ] as const;
+      { ts: 1, id: "test-seq-1", type: "P", source: "s", description: "d", score: 10, severity: "LOW" as const, rule: "r", status: "local" as LocalStatus },
+      { ts: 2, id: "test-seq-2", type: "P", source: "s", description: "d", score: 90, severity: "CRITICAL" as const, rule: "r", status: "local" as LocalStatus },
+    ];
     const counts = await severityCounts(events);
     expect(counts.CRITICAL).toBe(1);
     expect(counts.LOW).toBe(1);
@@ -263,10 +274,10 @@ describe("connectivity: online/offline", () => {
   it("simulateSwitch fires a state transition", () => {
     setFakeWindow({ navigator: { onLine: true }, addEventListener: () => {}, removeEventListener: () => {} });
     setFakeOnline(false);
-    simulateSwitch(false, () => {});
-    expect(isOffline()).toBe(true);
     simulateSwitch(true, () => {});
     expect(isOnline()).toBe(true);
+    simulateSwitch(false, () => {});
+    expect(isOffline()).toBe(true);
   });
 });
 
@@ -315,6 +326,7 @@ describe("full offline workflow", () => {
       severity: scored[0].severity,
       rule: scored[0].rule,
       attackerHost: "edge-gw-01",
+      id: "test-workflow-1",
     });
     expect(stored.status).toBe("local");
 
