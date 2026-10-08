@@ -145,11 +145,13 @@ export function setFakeWindow(w: FakeWindow): void {
   fakeWindow = w;
 }
 
-export function setFakeOnline(offline: boolean): void {
+export function setFakeOnline(onLine: boolean): void {
   if (!fakeWindow) return;
-  fakeWindow.navigator.onLine = offline;
-  const evt = new Event(offline ? "offline" : "online") as unknown as Event;
-  fakeWindow.addEventListener(offline ? "offline" : "online", () => {});
+  fakeWindow.navigator.onLine = onLine;
+  const nextState = onLine ? "online" : "offline";
+  setInternal({ state: nextState, ...connectionInfo() });
+  const evt = new Event(onLine ? "online" : "offline") as unknown as Event;
+  fakeWindow.addEventListener(onLine ? "online" : "offline", () => {});
   for (const fn of syncQueue) fn();
 }
 
@@ -161,7 +163,7 @@ export function clearFakeWindow(): void {
  * reconnect trigger fired. */
 export function simulateSwitch(offline: boolean, cb: () => void): void {
   setFakeOnline(offline);
-  if (typeof window !== "undefined") {
+  if (fakeWindow && typeof window !== "undefined") {
     window.dispatchEvent(new Event(offline ? "offline" : "online"));
   }
 }

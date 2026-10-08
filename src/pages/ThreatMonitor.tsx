@@ -36,6 +36,7 @@ import {
   useOfflineThreatMonitor,
   type EngineInput,
   type ScoredEvent,
+  type DetectionSummary,
 } from "@/offline-threat-monitor/react";
 
 const SEV_META = {
@@ -48,6 +49,17 @@ const SEV_META = {
 type Severity = keyof typeof SEV_META;
 
 const SEVERITIES: Severity[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+
+/** Map a Severity label to the corresponding lowercase field on DetectionSummary. */
+function severityValue(summary: DetectionSummary, s: Severity): number {
+  switch (s) {
+    case "CRITICAL": return summary.critical;
+    case "HIGH": return summary.high;
+    case "MEDIUM": return summary.medium;
+    case "LOW": return summary.low;
+    default: return 0;
+  }
+}
 
 const IP_RE = /(\d{1,3}\.){3}\d{1,3}/g;
 const maskIp = (s: string) => s.replace(IP_RE, (m) => `${m.split(".")[0]}.${m.split(".")[1]}.xxx.xxx`);
@@ -78,11 +90,11 @@ function timeAgo(ts: number, now: number) {
  */
 export default function ThreatMonitor() {
   // The sensor simulation only starts when the user explicitly starts it.
-  const [monitoring, setMonitoring] = useState(false);
+  const [monitoring, setMonitoring] = useStateOrig(false);
 
   // Connectivity + local offline monitor. Kept stable across re-renders so the
   // offline UX updates reactively without re-running detection.
-  const [conn] = useState(() => checkConnectivity());
+  const [conn] = useStateOrig(() => checkConnectivity());
   const local = useOfflineThreatMonitor([]);
 
   // Online branch: keep the existing Convex live feed exactly as it works.
@@ -95,7 +107,7 @@ export default function ThreatMonitor() {
     monitoring ? { windowMs: 60 * 60_000 } : "skip",
   );
 
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useStateOrig(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
@@ -118,7 +130,7 @@ export default function ThreatMonitor() {
     );
   }, [events, query, local.events]);
 
-  const masterSummary = isOffline()
+  const masterSummary: DetectionSummary = isOffline()
     ? local.summary
     : {
         low: summary?.bySeverity?.LOW ?? 0,
@@ -141,7 +153,7 @@ export default function ThreatMonitor() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   }, [events, local.events]);
 
-  const detectedThreats = isOffline() ? local.detected : [];
+  const detectedThreats = isOffline() ? local.detected : [] as any;
   const detectedCount = detectedThreats.length;
   const alerts = isOffline()
     ? (local.alerts ?? [])
@@ -330,7 +342,7 @@ export default function ThreatMonitor() {
               <CardContent className="flex items-center gap-5">
                 <Donut
                   segments={SEVERITIES.map((s) => ({
-                    value: masterSummary[s.toLowerCase() as Severity],
+                    value: severityValue(masterSummary, s),
                     color: SEV_META[s].chart,
                   }))}
                   centerLabel={String(masterSummary.total)}
@@ -345,7 +357,7 @@ export default function ThreatMonitor() {
                       />
                       <span className="text-muted-foreground">{s}</span>
                       <span className="ml-auto pl-4 font-semibold tabular-nums">
-                        {masterSummary[s.toLowerCase() as Severity] ?? 0}
+                        {severityValue(masterSummary, s) ?? 0}
                       </span>
                     </div>
                   ))}
@@ -494,7 +506,7 @@ export default function ThreatMonitor() {
                                 {a.severity}
                               </Badge>
                               <span className="font-mono text-[10px] text-muted-foreground">
-                                {fmtTime(a.input.ts)}
+                                {fmtTime((a.input as any).ts)}
                               </span>
                             </div>
                             <p className="mt-0.5 text-[11px] text-foreground/80">

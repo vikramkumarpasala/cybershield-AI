@@ -20,6 +20,7 @@ import {
   countPendingEvents,
   eventsByStatus,
   useMemoryStore,
+  type LocalEvent,
 } from "./store";
 import {
   connectionState,
@@ -130,7 +131,7 @@ export interface SystemEvent {
   host: string;
 }
 
-interface DetectionSummary {
+export interface DetectionSummary {
   low: number;
   medium: number;
   high: number;
@@ -163,8 +164,8 @@ export function useOfflineThreatMonitor(
   }
 
   const [connection] = useState(() => checkConnectivity());
-  const [localEvents] = useState<LocalEventView[]>([]);
-  const [pending] = useState(0);
+  const [localEvents, setLocalEvents] = useState<LocalEventView[]>([]);
+  const [pending, setPending] = useState(0);
 
   // Subscribe to online/offline changes. Keep a stable listener so the UI
   // re-renders on every state transition.
@@ -182,12 +183,12 @@ export function useOfflineThreatMonitor(
     async function load() {
       const rows = await eventsRecent(200);
       if (cancelled) return;
-      const views = rows.map((r) => ({
+      const views: LocalEventView[] = rows.map((r) => ({
         ...r,
         id: r.id,
         attackerHost: r.attackerHost,
         targetHost: r.targetHost,
-      })) as LocalEventView[];
+      }));
       setLocalEvents(views);
       setPending(await countPendingEvents());
     }
@@ -242,7 +243,7 @@ export function useOfflineThreatMonitor(
   const events: ThreatEventView[] = localEvents.map((e) => ({
     ...e,
     id: e.id,
-  }));
+  })) as ThreatEventView[];
 
   return {
     state,
@@ -279,8 +280,7 @@ export function useOfflineConnectivity(): MonitorState {
 }
 
 // ---------------------------------------------------------------------------// Internal view type for the local store (matches LocalEvent + id)
-  // ---------------------------------------------------------------------------
-
+// ---------------------------------------------------------------------------
   interface LocalEventView extends LocalEvent {
     id: string;
   }
