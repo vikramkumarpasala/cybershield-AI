@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery } from "@/lib/convex-client";
 import {
   ArrowUpRight,
   Gauge,

@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { scanUrl, type ScanResult } from "@/lib/scanner/engine";
 import { submitScanLog } from "@/lib/api";
-import { useMutation } from "convex/react";
+import { useMutation } from "@/lib/convex-client";
 import { ArrowRight, Link2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

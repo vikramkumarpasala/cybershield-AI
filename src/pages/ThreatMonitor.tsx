@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex-client";
 import { useMemo as useMemoOrig } from "react";
 import { useState as useStateOrig } from "react";
 import { useEffect } from "react";

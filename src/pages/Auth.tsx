@@ -200,6 +200,11 @@ function Auth({ redirectAfterAuth }: AuthProps = {}) {
                 <CardTitle>Check your email</CardTitle>
                 <CardDescription>
                   We've sent a code to {step.email}
+                  {!import.meta.env.VITE_CONVEX_URL && (
+                    <span className="mt-1 block text-xs text-primary">
+                      Local preview mode: enter any 6-digit code (e.g. 123456).
+                    </span>
+                  )}
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleOtpSubmit}>

@@ -2,8 +2,7 @@ import '@vly-ai/integrations';
 import { Toaster } from "@/components/ui/sonner";
 import { RequireAuth } from "@/components/RequireAuth";
 import { VlyToolbar } from "../vly-toolbar-readonly.tsx";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
+import { ConvexAuthProvider, createConvexClient } from "@/lib/convex-client";
 import React, { StrictMode, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
@@ -90,9 +89,7 @@ class RootErrorBoundary extends React.Component<
 // (VITE_CONVEX_URL). On a fresh clone without it, the app falls back to a
 // local-only client: no Convex call is made, and every reactive query
 // resolves to "skip"/null so the UI renders cleanly until a URL is provided.
-const convex = new ConvexReactClient(
-  import.meta.env.VITE_CONVEX_URL as string
-) as ConvexReactClient;
+const convex = createConvexClient();
 
 
 

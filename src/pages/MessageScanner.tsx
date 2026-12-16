@@ -13,7 +13,7 @@ import {
 } from "@/lib/scanner/photo";
 import { submitScanLog } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { useAction, useMutation } from "convex/react";
+import { useAction, useMutation } from "@/lib/convex-client";
 import { ArrowRight, Camera, ImagePlus, MessageSquareWarning, ShieldCheck, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";

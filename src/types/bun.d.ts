@@ -38,6 +38,3 @@ declare module "bun:test" {
     toStrictEqual(value: unknown): void;
   };
 }
-
-// Make the file a module so top-level `declare module` is accepted.
-export {};

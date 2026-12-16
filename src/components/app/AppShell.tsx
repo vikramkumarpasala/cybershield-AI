@@ -17,7 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { RiskBadge } from "@/components/app/RiskBadge";
 import { useAuth } from "@/hooks/use-auth";
 import { api } from "@/convex/_generated/api";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/convex-client";
 import { cn } from "@/lib/utils";
 import {
   Bell,
